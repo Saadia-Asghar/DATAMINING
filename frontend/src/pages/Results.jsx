@@ -10,10 +10,10 @@ const NAV = [
   { id: 'outlook', label: 'Job outlook', icon: Target },
   { id: 'salary', label: 'Salary', icon: Wallet },
   { id: 'time', label: 'Time to first job', icon: Clock },
-  { id: 'factors', label: 'What influences it', icon: Scale },
-  { id: 'plan', label: 'Improvement plan', icon: Lightbulb },
+  { id: 'factors', label: 'What helps or holds you back', icon: Scale },
+  { id: 'plan', label: 'What to work on', icon: Lightbulb },
   { id: 'segment', label: 'Your profile group', icon: Users },
-  { id: 'reliability', label: 'Reliability & ethics', icon: ShieldCheck },
+  { id: 'reliability', label: 'How much to trust this', icon: ShieldCheck },
 ]
 
 export default function Results({ meta, answers, result: r, go }) {
@@ -65,16 +65,16 @@ export default function Results({ meta, answers, result: r, go }) {
                     About {Math.round(j.probability * 10)} in 10 graduates with a profile like yours start work within 6 months
                   </h2>
                   <p className="mt-3 text-muted">
-                    The {j.model} model estimates a <span className="text-ink">{pct(j.probability)}</span> chance, compared with{' '}
-                    <span className="text-ink">{pct(j.base_rate)}</span> across graduates in the dataset. "{j.band}" means your estimate falls in the{' '}
-                    {j.band.startsWith('Higher') ? 'top' : j.band.startsWith('Lower') ? 'bottom' : 'middle'} third of all predictions (cut-offs {pct(j.bands.lower_below)} and {pct(j.bands.higher_above)}, the ticks on the ring).
+                    Looking at people in our survey with answers like yours, your chance is <span className="font-semibold text-ink">{pct(j.probability)}</span>. The average for graduates is{' '}
+                    <span className="font-semibold text-ink">{pct(j.base_rate)}</span>. "{j.band}" means you are in the{' '}
+                    {j.band.startsWith('Higher') ? 'top' : j.band.startsWith('Lower') ? 'bottom' : 'middle'} third of everyone we checked.
                   </p>
                   {j.scenario_note && <p className="mt-2 text-sm text-faint">{j.scenario_note}</p>}
                   <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                    <MiniStat label="Chance of ≥ 1 job offer at your current stage" value={pct(r.offer.probability)} sub={`${r.offer.model} · dataset ${pct(r.offer.base_rate)}`} />
-                    <MiniStat label="Model accuracy (6-month task)" value={`ROC-AUC ${j.roc_auc.toFixed(2)}`} sub="5-fold cross-validation; 0.5 = guessing" />
+                    <MiniStat label="Chance you have a job offer by now" value={pct(r.offer.probability)} sub={`Average: ${pct(r.offer.base_rate)}`} />
+                    <MiniStat label="How often this estimate is right" value={`About ${Math.round(j.roc_auc * 10)} in 10`} sub="when it compares two students, it ranks the one who found work higher" />
                   </div>
-                  {answers.stage === 'Final-year student' && <p className="mt-3 text-xs text-faint">The offer chance is about today: most final-year students have not received offers yet, so it is usually lower than the 6-month estimate.</p>}
+                  {answers.stage === 'Final-year student' && <p className="mt-3 text-xs text-faint">Most final-year students have no offer yet, so the chance of an offer by now is usually lower than the chance of work within 6 months.</p>}
                 </div>
               </div>
             </Card>
@@ -98,15 +98,15 @@ export default function Results({ meta, answers, result: r, go }) {
           {/* Reliability */}
           <section id="reliability" className="scroll-mt-24">
             <Card className="p-6 sm:p-8">
-              <SecTitle icon={ShieldCheck} title="Reliability & ethics" />
+              <SecTitle icon={ShieldCheck} title="How much to trust this" />
               <div className="mt-4 space-y-3">
                 {r.reliability_notes.map((n) => <Note key={n} tone="warn">{n}</Note>)}
               </div>
               <ul className="mt-5 list-disc space-y-2 pl-5 text-sm text-ink/80">
                 <li>These are estimates based on patterns in the available dataset. They do not guarantee whether you will get a job.</li>
-                <li>Correlation does not imply causation: the plan shows what the model associates with better outcomes, not proven causes.</li>
+                <li>These are patterns, not proof. Something linked to getting a job is not always the reason someone got one.</li>
                 <li>Background answers (income, province, family) describe patterns in the data. They are not personal limitations, and the plan never asks you to change them.</li>
-                <li>Most training records are simulated from a small real survey; treat every number as illustrative.</li>
+                <li>Most people in the data are simulated from a small real survey, so treat every number as a guide.</li>
                 <li>Your answers were used only for this prediction and are not stored.</li>
               </ul>
             </Card>
@@ -144,7 +144,7 @@ function Salary({ r }) {
   return (
     <Card className="p-6 sm:p-8">
       <SecTitle icon={Wallet} title="Expected starting salary">
-        Most likely band: <span className="font-medium text-ink">PKR {s.predicted}</span> per month ({pct(s.probabilities[s.predicted])} probability), from the {s.model} salary model.
+        Your most likely starting salary is <span className="font-semibold text-ink">PKR {s.predicted}</span> a month ({pct(s.probabilities[s.predicted])} likely).
       </SecTitle>
       <div className="mt-6">
         <div className="mb-2 text-xs text-muted">Monthly salary range (PKR, gross)</div>
@@ -169,7 +169,7 @@ function Salary({ r }) {
           </ResponsiveContainer>
         </div>
       </div>
-      <p className="mt-3 text-xs text-faint">Salary is estimated for when you start work. The model is a rough guide: it picks the exact band correctly about 4 times in 10 and is within one band 8 times in 10 (cross-validation).</p>
+      <p className="mt-3 text-xs text-faint">This is a rough guide: it picks the exact range about 4 times in 10, and is within one range 8 times in 10.</p>
     </Card>
   )
 }
@@ -183,8 +183,8 @@ function TimeToJob({ m }) {
         Most graduates in the data who found work started within <span className="text-ink">{m.q25}–{m.q75} months</span> of graduating (median {m.median}).
       </SecTitle>
       {!m.beats_baseline && (
-        <Note tone="warn" title="Low reliability" className="mt-5">
-          No model we trained predicted this better than simply guessing the median. The {m.model} estimate below ({num(m.estimate, 1)} months) is shown for transparency; rely on the typical range instead.
+        <Note tone="warn" title="Use the typical range" className="mt-5">
+          We could not predict this reliably for one person, so go by the typical range above. Our rough guess for you ({num(m.estimate, 1)} months) is shown on the line for comparison.
         </Note>
       )}
       <div className="mt-8 px-1">
@@ -192,12 +192,12 @@ function TimeToJob({ m }) {
           <div className="absolute top-8 h-2 w-full bg-navy-600" />
           <div className="absolute top-8 h-2 bg-series-1/35" style={{ left: x(m.q25), width: `calc(${x(m.q75)} - ${x(m.q25)})` }} title="Middle half of the data" />
           <Marker left={x(m.median)} label={`Median ${m.median} mo`} top />
-          <Marker left={x(m.estimate)} label={`Model: ${num(m.estimate, 1)} mo`} accent />
+          <Marker left={x(m.estimate)} label={`Rough guess: ${num(m.estimate, 1)} mo`} accent />
         </div>
         <div className="mt-6 flex justify-between text-xs text-faint">{[0, 3, 6, 9, 12].map((t) => <span key={t}>{t}{t === 12 ? '+' : ''} mo</span>)}</div>
         <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted">
-          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-5 bg-series-1/35" /> Middle half of graduates who found work</span>
-          <span>Dataset average {num(m.mean, 1)} months</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-5 bg-series-1/35" /> Where most graduates who found work fall</span>
+          <span>Average {num(m.mean, 1)} months</span>
         </div>
       </div>
     </Card>
@@ -222,8 +222,8 @@ function Factors({ f, p, meta }) {
   const top = f.positive[0], low = f.negative[0]
   return (
     <Card className="p-6 sm:p-8">
-      <SecTitle icon={Scale} title="What is influencing your estimate?">
-        SHAP values split your {pct(p)} estimate into the push from each answer, starting from the {pct(f.base_value)} average. Bars show percentage points.
+      <SecTitle icon={Scale} title="What helps and what holds you back">
+        Each bar shows how much one of your answers moved your chance up or down from the {pct(f.base_value)} average.
       </SecTitle>
       {(top || low) && (
         <p className="mt-4 text-ink/90">
@@ -233,23 +233,22 @@ function Factors({ f, p, meta }) {
       )}
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <div>
-          <h3 className="mb-3 flex items-center gap-2 text-sm font-medium text-ink"><TrendingUp className="h-4 w-4 text-series-1" /> Raising your estimate</h3>
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-medium text-ink"><TrendingUp className="h-4 w-4 text-series-1" /> Helping you</h3>
           <FactorList items={f.positive} maxAbs={maxAbs} sign={1} />
         </div>
         <div>
-          <h3 className="mb-3 flex items-center gap-2 text-sm font-medium text-ink"><TrendingDown className="h-4 w-4 text-negative" /> Lowering your estimate</h3>
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-medium text-ink"><TrendingDown className="h-4 w-4 text-negative" /> Holding you back</h3>
           <FactorList items={f.negative} maxAbs={maxAbs} sign={-1} />
         </div>
       </div>
       <div className="mt-8 border-t border-navy-600 pt-6">
         <h3 className="text-sm font-medium text-ink">What matters most across everyone in the data</h3>
-        <p className="mt-1 text-xs text-muted">Average size of each answer's SHAP contribution in the 6-month model (all graduates).</p>
+        <p className="mt-1 text-xs text-muted">How much each answer moves the chance of a job, on average, for all graduates.</p>
         <div className="mt-4 space-y-2">
           {glob.map(([k, v]) => (
-            <div key={k} className="grid grid-cols-[150px_1fr_48px] items-center gap-3 text-sm sm:grid-cols-[220px_1fr_56px]">
+            <div key={k} className="grid grid-cols-[150px_1fr] items-center gap-3 text-sm sm:grid-cols-[220px_1fr]">
               <span className="truncate text-muted">{meta.labels[k] || k}</span>
               <div className="h-2 bg-navy-600"><div className="h-2 bg-series-1/70" style={{ width: `${(v / gmax) * 100}%` }} /></div>
-              <span className="text-right tabular-nums text-faint">{(v * 100).toFixed(1)}</span>
             </div>
           ))}
         </div>
@@ -271,7 +270,7 @@ function FactorList({ items, maxAbs, sign }) {
           <div className="mt-2 h-1.5 bg-navy-600">
             <div className="h-1.5" style={{ width: `${(Math.abs(x.impact) / maxAbs) * 100}%`, background: sign > 0 ? C.s1 : C.neg }} />
           </div>
-          {x.background && <p className="mt-2 text-xs text-faint">Background factor — reflects a pattern in the data, not a personal limitation.</p>}
+          {x.background && <p className="mt-2 text-xs text-faint">Background answer: a pattern in the data, not a limit on you.</p>}
         </li>
       ))}
     </ul>
@@ -281,8 +280,8 @@ function FactorList({ items, maxAbs, sign }) {
 function Plan({ recs, p }) {
   return (
     <Card className="p-6 sm:p-8">
-      <SecTitle icon={Lightbulb} title="Your personalised improvement plan">
-        Ranked by how much each change raises your 6-month estimate when we change that one answer and re-run the model. Only things you can act on are included.
+      <SecTitle icon={Lightbulb} title="What to work on">
+        The changes that would raise your chance the most, biggest first. Only things you can change are listed.
       </SecTitle>
       {!recs.length ? (
         <Note className="mt-5">Your profile is already strong on every factor you can change; no single change raises the estimate noticeably.</Note>
@@ -303,7 +302,7 @@ function Plan({ recs, p }) {
           ))}
         </ol>
       )}
-      <p className="mt-4 text-xs text-faint">Gains are model estimates from patterns in the data, not promises; several changes together do not simply add up.</p>
+      <p className="mt-4 text-xs text-faint">These are estimates, not promises, and several changes together do not simply add up.</p>
     </Card>
   )
 }
@@ -314,7 +313,7 @@ function Segment({ s, meta }) {
   return (
     <Card className="p-6 sm:p-8">
       <SecTitle icon={Users} title="Your profile group">
-        K-Means clustering (k = 4) on grades, experience, skills, background and referrals places you in: <span className="font-medium text-ink">{s.name}</span>.
+        We sorted everyone in the survey into four groups by grades, experience and family background. You are in: <span className="font-semibold text-ink">{s.name}</span>.
       </SecTitle>
       <div className="mt-6 overflow-x-auto">
         <table className="w-full min-w-[560px] text-sm">
@@ -324,7 +323,7 @@ function Segment({ s, meta }) {
           <tbody>
             {order.map(([name, v]) => (
               <tr key={name} className={`border-t border-navy-600 ${name === s.name ? 'text-ink' : 'text-muted'}`}>
-                <td className="py-2.5">{name === s.name && <Badge tone="blue" className="mr-2">You</Badge>}{name}</td>
+                <td className="py-2.5">{name === s.name && <Badge tone="good" className="mr-2">You</Badge>}{name}</td>
                 <td className="py-2.5 text-right tabular-nums">{v.size}</td>
                 <td className="py-2.5 text-right tabular-nums">{num(v.cgpa)}</td>
                 <td className="py-2.5 text-right tabular-nums">{num(v.internships, 1)}</td>
@@ -339,7 +338,7 @@ function Segment({ s, meta }) {
       </div>
       {segs['High-experience, lower-income'] && segs['Low-experience, higher-income'] && (
         <p className="mt-4 text-sm text-muted">
-          In the data, lower-income students who built experience reached a {pct(segs['High-experience, lower-income'].offer_rate)} offer rate, close to the {pct(segs['Low-experience, higher-income'].offer_rate)} of higher-income students who did not — experience is the part you control.
+          In the data, lower-income students who built experience reached a {pct(segs['High-experience, lower-income'].offer_rate)} offer rate, close to the {pct(segs['Low-experience, higher-income'].offer_rate)} of higher-income students who did not. Experience is the part you control.
         </p>
       )}
     </Card>

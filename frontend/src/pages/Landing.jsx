@@ -23,19 +23,19 @@ export default function Landing({ meta, go }) {
   const findings = rows && rows.length ? [
     {
       title: 'Where you study matters most',
-      text: 'University standing has the largest effect of any single factor. After adjusting for everything else, a top-10 university has 5.5 times the odds of an offer compared with a mid-tier one.',
+      text: 'Of everything we asked, the university you attend makes the biggest difference. Even comparing students with similar grades and experience, those at a top-10 university are far more likely to get an offer than those at a mid-tier one.',
       bars: groupRate(rows, (r) => r.standing, ['Top 10 in Pakistan', 'Well-known (top 11–30)', 'Mid-tier or lesser-known'])
         .map((g, i) => ({ ...g, label: ['Top-10 university', 'Top 11–30', 'Mid-tier'][i] })),
     },
     {
       title: 'Grades count, and so does what you do outside class',
-      text: 'CGPA and internships each matter on their own: about 0.4 more CGPA doubles the odds of an offer. Students with a CGPA of 3.3 or more and two internships get an offer 80% of the time.',
+      text: 'Higher grades and more internships each help on their own. Students with a CGPA of 3.3 or more and at least two internships got an offer 8 times out of 10.',
       bars: groupRate(rows, (r) => (r.cgpa == null ? null : r.cgpa >= 3.5 ? 'a' : r.cgpa >= 3 ? 'b' : r.cgpa >= 2.5 ? 'c' : 'd'), ['a', 'b', 'c', 'd'])
         .map((g, i) => ({ ...g, label: ['CGPA 3.5 and above', '3.0 to 3.49', '2.5 to 2.99', 'Below 2.5'][i] })),
     },
     {
       title: 'Referrals open doors',
-      text: 'The more people who can refer you (family, friends, alumni or teachers), the more likely an offer: the odds rise about 1.6 times with each extra referral source. Alumni and teacher referrals are the strongest.',
+      text: 'The more people who can recommend you (family, friends, alumni or teachers), the more likely an offer. Referrals from alumni and teachers help most.',
       bars: groupRate(rows, (r) => Math.min(r.n_ref_sources, 3), [3, 2, 1, 0])
         .map((g) => ({ ...g, label: g.group === 0 ? 'No referrals' : g.group === 1 ? '1 referral source' : `${g.group} referral sources` })),
     },
@@ -61,14 +61,14 @@ export default function Landing({ meta, go }) {
               <p>The clearest answer: experience can close most of the gap that family income opens.</p>
             </div>
             <div className="mt-9 flex flex-wrap gap-3">
-              <button onClick={() => go('/predict')} className="bg-plum px-5 py-3 text-sm font-semibold text-white hover:bg-accent-hover">Check your own profile</button>
+              <button onClick={() => go('/predict?for=student')} className="bg-plum px-5 py-3 text-sm font-semibold text-white hover:bg-accent-hover">Check your own profile</button>
               <button onClick={() => go('/universities')} className="border border-ink px-5 py-3 text-sm font-semibold text-ink hover:bg-panel">Recommendations for universities</button>
             </div>
           </div>
 
           <figure className="lg:col-span-7 lg:pl-6">
             <figcaption className="mb-4 max-w-lg text-sm text-muted">
-              Share of respondents with at least one job offer, by experience and family income (four groups found by K-Means clustering)
+              Share of students with at least one job offer, by experience and family income
             </figcaption>
             <div className="grid grid-cols-[auto_1fr_1fr] border-t-2 border-ink">
               <div />
@@ -99,7 +99,7 @@ export default function Landing({ meta, go }) {
           <Figure value={m.dataset.rows_analysed.toLocaleString()} label="respondents analysed" />
           <Figure value="24" label="factors per person" />
           <Figure value={pct(m.dataset.offer_rate)} label="have at least one offer" />
-          <Figure value={m.offer.models.find((x) => x.model === m.offer.best).roc_auc.toFixed(2)} label="ROC-AUC of the offer model (0.5 = guessing)" />
+          <Figure value={`${Math.round(m.offer.models.find((x) => x.model === m.offer.best).accuracy * 100)}%`} label="of test cases where the model guessed right about an offer" />
         </dl>
         <p className="mt-10 max-w-2xl border-l-4 border-ochre bg-ochre-soft px-4 py-3 text-sm text-ink">
           We received 43 real responses, {m.dataset.real} of them complete and in scope. To reach the 1,000-row minimum for the course, we added {m.dataset.synthetic.toLocaleString()} simulated respondents,
@@ -120,7 +120,7 @@ export default function Landing({ meta, go }) {
           </div>
         )}
         <p className="mt-12 text-sm text-muted">
-          Bars show the share of respondents with at least one job offer. Odds figures come from a logistic regression that holds the other factors constant.{' '}
+          Bars show the share of students with at least one job offer.{' '}
           <a href="#/explore" className="font-semibold text-ink underline decoration-rule hover:decoration-ink">Explore the full data</a>
         </p>
       </Section>
@@ -130,7 +130,7 @@ export default function Landing({ meta, go }) {
           <Use
             who="Students"
             what="Enter your profile and see your chance of starting work within six months of graduating, which of your answers help or hold you back, and the changes that would raise your chances most."
-            action="Check your profile" onClick={() => go('/predict')}
+            action="Check your profile" onClick={() => go('/predict?for=student')}
           />
           <Use
             who="Career offices and universities"

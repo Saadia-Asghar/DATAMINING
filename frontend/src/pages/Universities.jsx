@@ -26,17 +26,17 @@ export default function Universities({ go }) {
     {
       title: 'Pair grade support with internships',
       do: 'Advise students not to choose between grades and internships. Time internships for summers and offer tutoring to students who take them.',
-      evidence: 'Students with a CGPA of 3.3 or more and at least two internships got an offer 80% of the time (lift 1.83). Each factor is significant on its own after adjustment.',
+      evidence: 'Students with a CGPA of 3.3 or more and at least two internships got an offer 80% of the time, almost twice the average. Each one helps on its own too.',
     },
     {
       title: 'Build an alumni referral network, especially outside top-10 universities',
       do: 'A mentoring and referral scheme that links final-year students with alumni in industry, with first-generation students offered places first.',
-      evidence: `Each extra referral source raises the odds of an offer about 1.6 times. First-generation students have a ${pct(live.firstGen)} offer rate against ${pct(live.notFirstGen)} for others.`,
+      evidence: `Students with more people to refer them get more offers. First-generation students have a ${pct(live.firstGen)} offer rate against ${pct(live.notFirstGen)} for others.`,
     },
     {
       title: 'Add English communication training to career services',
       do: 'Interview practice, presentation and workplace writing workshops, offered free and timed before placement season.',
-      evidence: 'English goes with higher odds of an offer (odds ratio 1.4). It is the largest difference between experienced students from lower- and higher-income families.',
+      evidence: 'Better English goes with more offers, and it is the biggest difference between experienced students from lower- and higher-income families.',
     },
     {
       title: 'Get students to actually use career services',
@@ -46,17 +46,17 @@ export default function Universities({ go }) {
     {
       title: 'Give targeted placement help to social sciences, natural sciences and other fields',
       do: 'Industry links and employer days for these departments, not only for computing and business.',
-      evidence: 'Their odds of an offer are a quarter to a third of Business graduates\u2019 after adjustment, with no difference in CGPA, so the gap is not about grades.',
+      evidence: 'Their graduates are much less likely to get an offer than Business graduates with similar profiles, though their grades are the same, so the gap is not about grades.',
     },
     {
       title: 'Use the prediction model to offer support, never to screen students out',
       do: 'Flag students with low estimates early and invite them to support. Do not use the estimate in admissions, scholarships or recruitment.',
-      evidence: 'The model finds students who go on to get offers less often if they are at public universities (recall 0.61) or in the PKR 50,000–150,000 income band (0.59).',
+      evidence: 'The model misses about 4 in 10 successful students at public universities and in the PKR 50,000–150,000 income band, more than for other groups.',
     },
     {
       title: 'Collect more real responses before acting',
       do: 'Run the survey across more universities and repeat the analysis on real data only.',
-      evidence: 'Trained on simulated rows, the model scored ROC-AUC 0.61 on the 12 real respondents. The patterns need confirming.',
+      evidence: 'On the 12 real students in our survey, the model did only a little better than guessing. The patterns need confirming.',
     },
   ]
 
@@ -89,7 +89,7 @@ export default function Universities({ go }) {
 
       <div className="mt-14 grid gap-8 lg:grid-cols-12">
         <p className="max-w-2xl text-sm leading-relaxed text-muted lg:col-span-8">
-          Offer rates on this page are calculated live from the survey data. Odds ratios come from a logistic regression that holds the other factors constant, and the referral and grades results from association rule mining. All are associations, not proof of cause.
+          Offer rates on this page are calculated live from the survey data. They show patterns, not proof of cause. The Method page has the full statistics.
         </p>
         <div className="flex gap-3 lg:col-span-4 lg:justify-end">
           <button onClick={() => go('/explore')} className="border border-ink px-5 py-3 text-sm font-semibold text-ink hover:bg-panel">Explore the data</button>

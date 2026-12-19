@@ -161,13 +161,13 @@ ACTIONS = [
     ("career_services", "Use your university's career services", lambda r: r.assign(career_services="Yes, used them"), lambda r: r.career_services.iloc[0] == "Available but not used"),
 ]
 WHY = {"internships": "Internships carry one of the strongest links to early job offers in our data.",
-       "cgpa": "CGPA is among the top predictors in every model we tested.",
+       "cgpa": "Higher grades go with more job offers in every part of our analysis.",
        "tech_skill": "Technical skill ratings rise with offer rates across the dataset.",
        "english": "English communication is the largest gap between otherwise similar high- and low-offer groups.",
-       "projects_ord": "Project work adds to the experience signal employers respond to.",
+       "projects_ord": "Projects add to the experience that goes with getting hired.",
        "certs_ord": "Certifications go together with higher interview and offer rates.",
-       "ref_alumni": "Alumni and teacher referrals are among the strongest association rules for getting an offer.",
-       "ref_friends": "Each extra referral source raises the odds of an offer in the adjusted model.",
+       "ref_alumni": "Referrals from alumni and teachers are among the strongest links to getting an offer.",
+       "ref_friends": "The more people who can refer you, the more likely an offer.",
        "career_services": "Respondents who used career services had higher offer rates than those who did not."}
 
 
@@ -194,7 +194,7 @@ def predict(a: dict):
     if msg_actual < 6:
         scen["months_since_grad"] = 6.0
         scen["stage"] = "Graduated within the last 2 years"
-        scenario_note = "Estimated for 6 months after your graduation date, because the model was trained on graduates."
+        scenario_note = "Worked out for 6 months after your graduation date, using graduates in the survey."
 
     p6 = float(job6_model.predict_proba(scen)[0, 1])
     b = metrics["job_6m"]["bands"]
@@ -236,9 +236,9 @@ def predict(a: dict):
                           ("uni_type", a["uni_type"], "university type"), ("province", a["province"], "province")]:
         n = int((data[col] == val).sum())
         if n < 100:
-            notes.append(f"Only {n} respondents in the dataset share your {lab} ({val}), so estimates are less certain.")
+            notes.append(f"Only {n} people in the survey share your {lab} ({val}), so this estimate is less certain.")
     real_like = int(((data.source == "Real") & (data.field == a["field"])).sum())
-    notes.append(f"{real_like} of the {metrics['dataset']['real']} real survey responses share your field; the rest of the dataset is simulated.")
+    notes.append(f"{real_like} of the {metrics['dataset']['real']} real survey responses share your field; the rest of the people in the data are simulated.")
 
     return {
         "job_6m": {"probability": p6, "band": band, "model": metrics["job_6m"]["best"], "bands": b,

@@ -13,6 +13,8 @@ export default function Predict({ meta, initial, onResult }) {
   const [loading, setLoading] = useState(false)
   const [phase, setPhase] = useState(0)
   const [serverError, setServerError] = useState(null)
+  // Visitors first say who they are; only students fill in the form.
+  const [role, setRole] = useState(initial || window.location.hash.includes('for=student') ? 'student' : null)
   const set = (k, v) => { setA((p) => ({ ...p, [k]: v })); setErrors((p) => ({ ...p, [k]: undefined, ...(k.startsWith('grad') ? { grad: undefined } : {}) })) }
 
   const next = () => {
@@ -41,6 +43,7 @@ export default function Predict({ meta, initial, onResult }) {
   }
 
   if (loading) return <Loading phase={phase} />
+  if (!role) return <WhoAreYou onStudent={() => setRole('student')} />
 
   const qs = QUESTIONS.filter((q) => q.step === step)
   const years = Array.from({ length: 2032 - 2015 + 1 }, (_, i) => 2032 - i)
@@ -182,7 +185,7 @@ function Segmented({ value, onChange, options }) {
 }
 
 function Loading({ phase }) {
-  const steps = ['Preparing your answers with the training pipeline', 'Running the trained models', 'Explaining the prediction with SHAP']
+  const steps = ['Reading your answers', 'Comparing you with similar students', 'Working out what helps you most']
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-6 text-center">
       <div className="relative h-16 w-16">
@@ -195,6 +198,33 @@ function Loading({ phase }) {
           <li key={s} className={`flex items-center gap-3 transition-colors ${i <= phase ? 'text-ink' : 'text-faint'}`}>
             {i < phase ? <Check className="h-4 w-4 text-good" /> : i === phase ? <Spinner className="h-4 w-4" /> : <span className="h-4 w-4 rounded-full border border-navy-500" />}
             {s}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function WhoAreYou({ onStudent }) {
+  const options = [
+    { who: 'I am a final-year student or a recent graduate', what: 'Answer five short sets of questions and see your chance of a job, your likely salary, and what to work on. About 3 minutes.', action: 'Check my chances', go: onStudent },
+    { who: 'I work at a university or career office', what: 'See what the survey suggests universities can do to help more students get hired.', action: 'See recommendations', go: () => { window.location.hash = '/universities' } },
+    { who: 'I am a teacher or examiner', what: 'See how the data was cleaned, which methods were used, and how well each one works.', action: 'See the method', go: () => { window.location.hash = '/models' } },
+  ]
+  return (
+    <div className="fade-in mx-auto max-w-3xl px-5 py-14 sm:px-8 sm:py-20">
+      <h1 className="text-4xl font-extrabold tracking-[-0.03em] text-ink sm:text-5xl">Who are you?</h1>
+      <p className="prose-serif mt-4 max-w-xl">Choose the one that fits, so we show you the part of the survey that is useful to you.</p>
+      <ul className="mt-10 border-t-2 border-ink">
+        {options.map((o) => (
+          <li key={o.who} className="border-b border-rule">
+            <button onClick={o.go} className="group grid w-full gap-2 py-7 text-left sm:grid-cols-[1fr_auto] sm:items-center sm:gap-8">
+              <span>
+                <span className="block text-xl font-bold tracking-tight text-ink">{o.who}</span>
+                <span className="mt-1.5 block max-w-lg text-[0.95rem] leading-relaxed text-muted">{o.what}</span>
+              </span>
+              <span className="justify-self-start border-b-2 border-plum pb-0.5 text-sm font-semibold text-plum group-hover:border-ink group-hover:text-ink sm:justify-self-end">{o.action}</span>
+            </button>
           </li>
         ))}
       </ul>
