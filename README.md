@@ -10,6 +10,8 @@
 
 Pakistani students hear conflicting advice about what gets them their first job: a high CGPA, a top university, internships, skills or family connections. This project asks **which factors are associated with early career success, whether success can be predicted, and whether students with fewer resources can close the gap through experience.**
 
+**Live website: [datamining-brown.vercel.app](https://datamining-brown.vercel.app)**
+
 We designed our own survey, took the data through the full data mining pipeline (preprocessing, exploratory analysis, prediction, segmentation and pattern mining) and turned the results into evidence-based recommendations. A web app lets any final-year student or recent graduate enter their profile and see what the trained models predict for them.
 
 ---
