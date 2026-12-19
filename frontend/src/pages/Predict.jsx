@@ -49,7 +49,7 @@ export default function Predict({ meta, initial, onResult }) {
     <div className="fade-in mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Predict my career success</h1>
+          <h1 className="text-4xl font-extrabold tracking-[-0.03em]">Check your profile</h1>
           <p className="mt-2 text-muted">Step {step + 1} of {STEPS.length} · {STEPS[step].title}</p>
         </div>
         <Button variant="ghost" onClick={() => { setA({ ...EXAMPLE }); setErrors({}) }} title="Fill every step with a sample student for a demo">

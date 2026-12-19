@@ -30,8 +30,8 @@ export default function Results({ meta, answers, result: r, go }) {
     <div className="fade-in mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-[.14em] text-violet">Your career outlook</div>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">{shortStage(answers.stage)} · {shortField(answers.field)}</h1>
+          <p className="text-sm text-muted">Your career outlook</p>
+          <h1 className="mt-1 text-4xl font-extrabold tracking-[-0.03em]">{shortStage(answers.stage)} · {shortField(answers.field)}</h1>
           <p className="mt-1 text-sm text-muted">{answers.uni_type} university · {answers.standing} · {answers.cgpa ? `CGPA ${answers.cgpa}` : 'CGPA not given'} · {answers.internships} internship{Number(answers.internships) === 1 ? '' : 's'}</p>
         </div>
         <div className="flex gap-2">
@@ -44,10 +44,10 @@ export default function Results({ meta, answers, result: r, go }) {
         {/* sidebar */}
         <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <nav className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0">
-            {NAV.map(({ id, label, icon: I }) => (
+            {NAV.map(({ id, label }) => (
               <a key={id} href={`#/results`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }) }}
-                className={`flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${active === id ? 'bg-navy-700 text-ink' : 'text-muted hover:text-ink'}`}>
-                <I className={`h-4 w-4 ${active === id ? 'text-accent' : ''}`} /> {label}
+                className={`flex shrink-0 items-center border-l-2 px-3 py-2 text-sm transition-colors ${active === id ? 'border-plum font-semibold text-ink' : 'border-rule text-muted hover:text-ink'}`}>
+                {label}
               </a>
             ))}
           </nav>
@@ -117,10 +117,10 @@ export default function Results({ meta, answers, result: r, go }) {
   )
 }
 
-function SecTitle({ icon: I, title, children }) {
+function SecTitle({ title, children }) {
   return (
     <div>
-      <div className="flex items-center gap-2.5"><span className="grid h-8 w-8 place-items-center rounded-lg bg-accent/12 text-accent"><I className="h-4 w-4" /></span><h2 className="text-xl font-semibold tracking-tight">{title}</h2></div>
+      <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
       {children && <p className="mt-2 text-sm text-muted">{children}</p>}
     </div>
   )
@@ -162,9 +162,9 @@ function Salary({ r }) {
               <CartesianGrid vertical={false} stroke={C.grid} />
               <XAxis dataKey="band" {...axisProps} interval={0} tick={{ fill: C.axis, fontSize: 11 }} />
               <YAxis {...axisProps} tickFormatter={(v) => pct(v)} domain={[0, 1]} />
-              <Tooltip cursor={{ fill: 'rgba(148,163,184,.08)' }} content={<TooltipBox fmt={(v) => pct(v)} labelFmt={(l) => `PKR ${l}`} />} />
-              <Bar dataKey="you" name="Your estimate" fill={C.s1} radius={[4, 4, 0, 0]} maxBarSize={36} />
-              <Bar dataKey="all" name="Everyone who found work" fill={C.s2} radius={[4, 4, 0, 0]} maxBarSize={36} />
+              <Tooltip cursor={{ fill: 'rgba(26,25,24,.05)' }} content={<TooltipBox fmt={(v) => pct(v)} labelFmt={(l) => `PKR ${l}`} />} />
+              <Bar dataKey="you" name="Your estimate" fill={C.s1} radius={[0, 0, 0, 0]} maxBarSize={36} />
+              <Bar dataKey="all" name="Everyone who found work" fill={C.s2} radius={[0, 0, 0, 0]} maxBarSize={36} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -189,14 +189,14 @@ function TimeToJob({ m }) {
       )}
       <div className="mt-8 px-1">
         <div className="relative h-20">
-          <div className="absolute top-8 h-2 w-full rounded-full bg-navy-600" />
-          <div className="absolute top-8 h-2 rounded-full bg-series-1/35" style={{ left: x(m.q25), width: `calc(${x(m.q75)} - ${x(m.q25)})` }} title="Middle half of the data" />
+          <div className="absolute top-8 h-2 w-full bg-navy-600" />
+          <div className="absolute top-8 h-2 bg-series-1/35" style={{ left: x(m.q25), width: `calc(${x(m.q75)} - ${x(m.q25)})` }} title="Middle half of the data" />
           <Marker left={x(m.median)} label={`Median ${m.median} mo`} top />
           <Marker left={x(m.estimate)} label={`Model: ${num(m.estimate, 1)} mo`} accent />
         </div>
         <div className="mt-6 flex justify-between text-xs text-faint">{[0, 3, 6, 9, 12].map((t) => <span key={t}>{t}{t === 12 ? '+' : ''} mo</span>)}</div>
         <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted">
-          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-5 rounded-full bg-series-1/35" /> Middle half of graduates who found work</span>
+          <span className="inline-flex items-center gap-1.5"><span className="h-2 w-5 bg-series-1/35" /> Middle half of graduates who found work</span>
           <span>Dataset average {num(m.mean, 1)} months</span>
         </div>
       </div>
@@ -208,8 +208,8 @@ function Marker({ left, label, top, accent }) {
   // a tick across the track at y = 24–48px; the median's label sits above it, the model estimate's below
   return (
     <div className="absolute inset-y-0" style={{ left }}>
-      <div className={`absolute top-6 h-6 w-1 -translate-x-1/2 rounded-full ${accent ? 'bg-warning' : 'bg-ink/70'}`} />
-      <div className={`absolute -translate-x-1/2 whitespace-nowrap text-xs ${top ? 'top-0 text-muted' : 'top-14 text-[#fcd06a]'}`}>{label}</div>
+      <div className={`absolute top-6 h-6 w-1 -translate-x-1/2 ${accent ? 'bg-warning' : 'bg-ink/70'}`} />
+      <div className={`absolute -translate-x-1/2 whitespace-nowrap text-xs ${top ? 'top-0 text-muted' : 'top-14 text-[#7a5010]'}`}>{label}</div>
     </div>
   )
 }
@@ -227,8 +227,8 @@ function Factors({ f, p, meta }) {
       </SecTitle>
       {(top || low) && (
         <p className="mt-4 text-ink/90">
-          {top && <>Your strongest point is <span className="font-medium text-[#9dc3ff]">{top.label.toLowerCase()}</span> ({top.value}). </>}
-          {low && <>The biggest drag is <span className="font-medium text-[#f59a9b]">{low.label.toLowerCase()}</span> ({low.value}).</>}
+          {top && <>Your strongest point is <span className="font-medium text-[#4a1f3d]">{top.label.toLowerCase()}</span> ({top.value}). </>}
+          {low && <>The biggest drag is <span className="font-medium text-[#a23b2a]">{low.label.toLowerCase()}</span> ({low.value}).</>}
         </p>
       )}
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -248,7 +248,7 @@ function Factors({ f, p, meta }) {
           {glob.map(([k, v]) => (
             <div key={k} className="grid grid-cols-[150px_1fr_48px] items-center gap-3 text-sm sm:grid-cols-[220px_1fr_56px]">
               <span className="truncate text-muted">{meta.labels[k] || k}</span>
-              <div className="h-2 rounded-full bg-navy-600"><div className="h-2 rounded-full bg-series-1/70" style={{ width: `${(v / gmax) * 100}%` }} /></div>
+              <div className="h-2 bg-navy-600"><div className="h-2 bg-series-1/70" style={{ width: `${(v / gmax) * 100}%` }} /></div>
               <span className="text-right tabular-nums text-faint">{(v * 100).toFixed(1)}</span>
             </div>
           ))}
@@ -266,10 +266,10 @@ function FactorList({ items, maxAbs, sign }) {
         <li key={x.feature} className="rounded-xl border border-navy-600 bg-navy-900/50 p-3">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-sm text-ink">{x.label} <span className="text-muted">· {x.value}</span></span>
-            <span className={`shrink-0 text-sm font-medium tabular-nums ${sign > 0 ? 'text-[#9dc3ff]' : 'text-[#f59a9b]'}`}>{pts(x.impact)}</span>
+            <span className={`shrink-0 text-sm font-medium tabular-nums ${sign > 0 ? 'text-[#4a1f3d]' : 'text-[#a23b2a]'}`}>{pts(x.impact)}</span>
           </div>
-          <div className="mt-2 h-1.5 rounded-full bg-navy-600">
-            <div className="h-1.5 rounded-full" style={{ width: `${(Math.abs(x.impact) / maxAbs) * 100}%`, background: sign > 0 ? C.s1 : C.neg }} />
+          <div className="mt-2 h-1.5 bg-navy-600">
+            <div className="h-1.5" style={{ width: `${(Math.abs(x.impact) / maxAbs) * 100}%`, background: sign > 0 ? C.s1 : C.neg }} />
           </div>
           {x.background && <p className="mt-2 text-xs text-faint">Background factor — reflects a pattern in the data, not a personal limitation.</p>}
         </li>
@@ -296,7 +296,7 @@ function Plan({ recs, p }) {
                 <div className="mt-0.5 text-sm text-muted">{x.why}</div>
               </div>
               <div className="text-left sm:text-right">
-                <div className="text-sm font-semibold tabular-nums text-[#5fd873]">{pts(x.gain)}</div>
+                <div className="text-sm font-semibold tabular-nums text-[#4a1f3d]">{pts(x.gain)}</div>
                 <div className="text-xs tabular-nums text-faint">{pct(p)} → {pct(x.new_probability)}</div>
               </div>
             </li>
@@ -330,7 +330,7 @@ function Segment({ s, meta }) {
                 <td className="py-2.5 text-right tabular-nums">{num(v.internships, 1)}</td>
                 <td className="py-2.5 text-right tabular-nums">{num(v.english, 1)}</td>
                 <td className="py-2.5 pl-4">
-                  <div className="flex items-center gap-2"><div className="h-2 w-24 rounded-full bg-navy-600"><div className="h-2 rounded-full" style={{ width: `${v.offer_rate * 100}%`, background: name === s.name ? C.s1 : C.muted }} /></div><span className="tabular-nums">{pct(v.offer_rate)}</span></div>
+                  <div className="flex items-center gap-2"><div className="h-2 w-24 bg-navy-600"><div className="h-2" style={{ width: `${v.offer_rate * 100}%`, background: name === s.name ? C.s1 : C.muted }} /></div><span className="tabular-nums">{pct(v.offer_rate)}</span></div>
                 </td>
               </tr>
             ))}

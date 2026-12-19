@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { Compass, Menu, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 import { getMeta } from './lib/api'
 import { Spinner } from './components/ui'
 import Landing from './pages/Landing'
@@ -7,12 +7,14 @@ import Predict from './pages/Predict'
 import Results from './pages/Results'
 import Explore from './pages/Explore'
 import Models from './pages/Models'
+import Universities from './pages/Universities'
 
 const ROUTES = [
-  { path: '/', label: 'Home' },
-  { path: '/predict', label: 'Predict' },
-  { path: '/explore', label: 'Explore the Data' },
-  { path: '/models', label: 'Models & Method' },
+  { path: '/', label: 'Findings' },
+  { path: '/predict', label: 'Check your profile' },
+  { path: '/universities', label: 'For universities' },
+  { path: '/explore', label: 'Explore the data' },
+  { path: '/models', label: 'Method' },
 ]
 
 const readHash = () => (window.location.hash.replace(/^#/, '') || '/').split('?')[0]
@@ -46,47 +48,49 @@ export default function App() {
 
   let page
   if (metaError) page = <ServerDown message={metaError} />
-  else if (!meta) page = <div className="flex min-h-[60vh] items-center justify-center text-muted"><Spinner className="mr-3 h-5 w-5" /> Loading models…</div>
+  else if (!meta) page = <div className="flex min-h-[60vh] items-center justify-center text-muted"><Spinner className="mr-3 h-5 w-5" /> Loading the models…</div>
   else if (route === '/predict') page = <Predict meta={meta} initial={answers} onResult={onResult} />
   else if (route === '/results') page = result ? <Results meta={meta} answers={answers} result={result} go={go} /> : <Predict meta={meta} initial={answers} onResult={onResult} />
   else if (route === '/explore') page = <Explore meta={meta} />
   else if (route === '/models') page = <Models meta={meta} />
+  else if (route === '/universities') page = <Universities go={go} />
   else page = <Landing meta={meta} go={go} />
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-navy-600/70 bg-navy-900/85 backdrop-blur">
-        <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <a href="#/" className="flex items-center gap-2.5 font-semibold tracking-tight text-ink">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent/15 text-accent"><Compass className="h-4.5 w-4.5" /></span>
-            <span className="hidden sm:inline">What Decides Career Success?</span>
-            <span className="sm:hidden">Career Success</span>
+      <header className="sticky top-0 z-40 border-b border-ink bg-paper">
+        <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
+          <a href="#/" className="text-[1.05rem] font-extrabold tracking-[-0.02em] text-ink">
+            What Decides Career Success?
           </a>
-          <div className="hidden items-center gap-1 md:flex">
+          <div className="hidden items-center gap-6 lg:flex">
             {ROUTES.map((r) => (
               <a key={r.path} href={`#${r.path}`}
-                className={`rounded-lg px-3 py-2 text-sm transition-colors ${route === r.path ? 'bg-navy-700 text-ink' : 'text-muted hover:text-ink'}`}>
+                className={`border-b-2 py-1 text-sm font-medium ${route === r.path ? 'border-plum text-ink' : 'border-transparent text-muted hover:text-ink'}`}>
                 {r.label}
               </a>
             ))}
-            {result && <a href="#/results" className={`ml-1 rounded-lg px-3 py-2 text-sm ${route === '/results' ? 'bg-navy-700 text-ink' : 'text-violet hover:text-ink'}`}>My results</a>}
+            {result && <a href="#/results" className={`border-b-2 py-1 text-sm font-semibold ${route === '/results' ? 'border-plum text-plum' : 'border-transparent text-plum hover:border-plum'}`}>Your results</a>}
           </div>
-          <button className="rounded-lg p-2 text-muted hover:bg-navy-700 md:hidden" onClick={() => setMenu((v) => !v)} aria-label="Menu">
+          <button className="p-2 text-ink lg:hidden" onClick={() => setMenu((v) => !v)} aria-label={menu ? 'Close menu' : 'Open menu'}>
             {menu ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </nav>
         {menu && (
-          <div className="border-t border-navy-600 px-4 py-2 md:hidden">
-            {ROUTES.map((r) => <a key={r.path} href={`#${r.path}`} className="block rounded-lg px-3 py-2.5 text-muted hover:bg-navy-700 hover:text-ink">{r.label}</a>)}
-            {result && <a href="#/results" className="block rounded-lg px-3 py-2.5 text-violet">My results</a>}
+          <div className="border-t border-rule px-5 py-2 lg:hidden">
+            {ROUTES.map((r) => <a key={r.path} href={`#${r.path}`} className={`block py-2.5 ${route === r.path ? 'font-semibold text-ink' : 'text-muted'}`}>{r.label}</a>)}
+            {result && <a href="#/results" className="block py-2.5 font-semibold text-plum">Your results</a>}
           </div>
         )}
       </header>
       <main className="flex-1">{page}</main>
-      <footer className="border-t border-navy-600/70 py-8 text-sm text-faint">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 sm:flex-row sm:justify-between sm:px-6">
-          <span>DS-341 Data Mining · Saadia Asghar, Zakarya Ahmad, Ali Abbas Rehmani</span>
-          <span>Estimates from patterns in survey data — not a guarantee of employment.</span>
+      <footer className="border-t border-ink">
+        <div className="mx-auto grid max-w-7xl gap-4 px-5 py-10 text-sm sm:px-8 md:grid-cols-2">
+          <div>
+            <div className="font-bold text-ink">DS341 Data Mining, Fall 2026</div>
+            <div className="mt-1 text-muted">Saadia Asghar, Zakarya Ahmad and Ali Abbas Rehmani</div>
+          </div>
+          <p className="text-muted md:text-right">Estimates from patterns in survey data, not a guarantee of employment.</p>
         </div>
       </footer>
     </div>
@@ -96,9 +100,9 @@ export default function App() {
 function ServerDown({ message }) {
   return (
     <div className="mx-auto max-w-xl px-6 py-24 text-center">
-      <h1 className="text-2xl font-semibold">The prediction server isn't running</h1>
+      <h1 className="text-2xl font-bold">The prediction server is not running</h1>
       <p className="mt-3 text-muted">{message}</p>
-      <pre className="mt-6 rounded-xl border border-navy-600 bg-navy-800 p-4 text-left text-sm text-ink/90">python backend/server.py</pre>
+      <pre className="mt-6 border border-ink bg-panel p-4 text-left text-sm text-ink">python backend/server.py</pre>
     </div>
   )
 }

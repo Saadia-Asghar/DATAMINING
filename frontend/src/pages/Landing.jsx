@@ -1,145 +1,227 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, GraduationCap, Briefcase, Building2, Wallet, Network, ClipboardList, Cpu, Lightbulb, ShieldCheck, Database } from 'lucide-react'
 import { getData } from '../lib/api'
-import { groupRate, pct } from '../lib/format'
-import { Button, Card, SectionHeading, Stat, Badge } from '../components/ui'
+import { groupRate, rate, pct } from '../lib/format'
 
+// The home page is the data story: what the survey found, and who can use it for what.
 export default function Landing({ meta, go }) {
   const m = meta.metrics
   const [rows, setRows] = useState(null)
   useEffect(() => { getData().then(setRows).catch(() => setRows([])) }, [])
 
-  // Each theme card shows a contrast computed from the cleaned dataset.
-  const contrast = (by, a, b) => {
-    if (!rows?.length) return null
-    const g = groupRate(rows, by, [a, b])
-    return g.map((x) => x.rate)
+  const seg = (name) => {
+    if (!rows) return null
+    const g = rows.filter((r) => r.segment === name)
+    return { rate: rate(g), n: g.length }
   }
-  const themes = [
-    { icon: GraduationCap, title: 'Academic performance', body: 'CGPA and pre-university route.',
-      c: contrast((r) => (r.cgpa == null ? null : r.cgpa >= 3.3 ? 'hi' : r.cgpa < 2.9 ? 'lo' : 'mid'), 'hi', 'lo'), la: 'CGPA ≥ 3.3', lb: 'CGPA < 2.9' },
-    { icon: Briefcase, title: 'Skills & experience', body: 'Internships, projects, certifications and self-rated skills.',
-      c: contrast((r) => (r.internships >= 3 ? 'hi' : r.internships === 0 ? 'lo' : 'mid'), 'hi', 'lo'), la: '3+ internships', lb: 'No internships' },
-    { icon: Building2, title: 'University background', body: 'Standing (HEC ranking or reputation), type and field.',
-      c: contrast((r) => r.standing, 'Top 10 in Pakistan', 'Mid-tier or lesser-known'), la: 'Top-10 university', lb: 'Mid-tier' },
-    { icon: Wallet, title: 'Socioeconomic factors', body: 'Household income, parent education, first-generation status.',
-      c: contrast((r) => r.hh_income, 'Above 300,000', 'Below 50,000'), la: 'Income > 300k', lb: 'Income < 50k' },
-    { icon: Network, title: 'Professional networks', body: 'Referrals from family, friends, alumni or teachers; career services.',
-      c: contrast((r) => (r.n_ref_sources >= 2 ? 'hi' : r.n_ref_sources === 0 ? 'lo' : 'mid'), 'hi', 'lo'), la: '2+ referral sources', lb: 'No referrals' },
-  ]
-  const best = m.offer.models.find((x) => x.model === m.offer.best)
+  const cells = {
+    expHigh: seg('High-experience, higher-income'),
+    expLow: seg('High-experience, lower-income'),
+    noExpHigh: seg('Low-experience, higher-income'),
+    noExpLow: seg('Low-experience, lower-income'),
+  }
+
+  const findings = rows && rows.length ? [
+    {
+      title: 'Where you study matters most',
+      text: 'University standing has the largest effect of any single factor. After adjusting for everything else, a top-10 university has 5.5 times the odds of an offer compared with a mid-tier one.',
+      bars: groupRate(rows, (r) => r.standing, ['Top 10 in Pakistan', 'Well-known (top 11–30)', 'Mid-tier or lesser-known'])
+        .map((g, i) => ({ ...g, label: ['Top-10 university', 'Top 11–30', 'Mid-tier'][i] })),
+    },
+    {
+      title: 'Grades count, and so does what you do outside class',
+      text: 'CGPA and internships each matter on their own: about 0.4 more CGPA doubles the odds of an offer. Students with a CGPA of 3.3 or more and two internships get an offer 80% of the time.',
+      bars: groupRate(rows, (r) => (r.cgpa == null ? null : r.cgpa >= 3.5 ? 'a' : r.cgpa >= 3 ? 'b' : r.cgpa >= 2.5 ? 'c' : 'd'), ['a', 'b', 'c', 'd'])
+        .map((g, i) => ({ ...g, label: ['CGPA 3.5 and above', '3.0 to 3.49', '2.5 to 2.99', 'Below 2.5'][i] })),
+    },
+    {
+      title: 'Referrals open doors',
+      text: 'The more people who can refer you (family, friends, alumni or teachers), the more likely an offer: the odds rise about 1.6 times with each extra referral source. Alumni and teacher referrals are the strongest.',
+      bars: groupRate(rows, (r) => Math.min(r.n_ref_sources, 3), [3, 2, 1, 0])
+        .map((g) => ({ ...g, label: g.group === 0 ? 'No referrals' : g.group === 1 ? '1 referral source' : `${g.group} referral sources` })),
+    },
+    {
+      title: 'Family income works through other things',
+      text: 'Richer students get more offers, but once grades, experience, referrals and university are taken into account, income on its own no longer makes a difference. The gap comes from access, which can be widened.',
+      bars: groupRate(rows, (r) => r.hh_income, ['Above 300,000', '150,001 – 300,000', '50,000 – 150,000', 'Below 50,000'])
+        .map((g) => ({ ...g, label: `PKR ${g.group.replace(' – ', '–')}`.replace('PKR Above', 'Above PKR').replace('PKR Below', 'Below PKR') })),
+    },
+  ] : null
 
   return (
     <div className="fade-in">
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-navy-600/60">
-        <div className="pointer-events-none absolute inset-0 opacity-60 [background:radial-gradient(60rem_30rem_at_70%_-10%,rgba(79,124,255,.18),transparent),radial-gradient(40rem_24rem_at_10%_10%,rgba(139,124,246,.12),transparent)]" />
-        <div className="relative mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1.15fr_.85fr] lg:py-28">
-          <div>
-            <Badge tone="violet">DS-341 Data Mining project · Pakistan</Badge>
-            <h1 className="mt-5 text-4xl font-semibold tracking-tight text-white sm:text-5xl lg:text-6xl">What Decides Career Success?</h1>
-            <p className="mt-5 max-w-xl text-lg text-muted">Understand your career prospects through data-driven insights.</p>
-            <p className="mt-4 max-w-xl text-ink/80">
-              Answer a short questionnaire about your studies, experience and background. Our trained models estimate your chance of starting work within six months of graduating, a likely salary band, and which parts of your profile push that estimate up or down.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button onClick={() => go('/predict')} className="px-5 py-3 text-base">Predict My Career Success <ArrowRight className="h-4 w-4" /></Button>
-              <Button variant="secondary" onClick={() => go('/explore')} className="px-5 py-3 text-base">Explore the data</Button>
+      {/* Opening: the question and the one result that answers it */}
+      <section className="mx-auto max-w-7xl px-5 pt-14 pb-16 sm:px-8 lg:pt-20">
+        <div className="grid gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <h1 className="text-[2.6rem] font-extrabold leading-[1.02] tracking-[-0.03em] text-ink sm:text-6xl">
+              What gets a Pakistani graduate their first job?
+            </h1>
+            <div className="prose-serif mt-7 max-w-md">
+              <p>We asked final-year students and recent graduates about their studies, experience, family and networks, then traced which of those things go with getting hired.</p>
+              <p>The clearest answer: experience can close most of the gap that family income opens.</p>
             </div>
-            <p className="mt-4 text-xs text-faint">Takes about 3 minutes · Answers stay on your computer and are not stored</p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <button onClick={() => go('/predict')} className="bg-plum px-5 py-3 text-sm font-semibold text-white hover:bg-accent-hover">Check your own profile</button>
+              <button onClick={() => go('/universities')} className="border border-ink px-5 py-3 text-sm font-semibold text-ink hover:bg-panel">Recommendations for universities</button>
+            </div>
           </div>
-          <Card className="self-center p-6 sm:p-7">
-            <div className="text-sm font-medium text-muted">Dataset at a glance</div>
-            <div className="mt-5 grid grid-cols-2 gap-6">
-              <Stat value={m.dataset.rows_analysed.toLocaleString()} label="Respondents analysed" sub={`${m.dataset.real} real + ${m.dataset.synthetic.toLocaleString()} simulated`} />
-              <Stat value={pct(m.dataset.offer_rate)} label="Received ≥ 1 job offer" />
-              <Stat value={best.roc_auc.toFixed(2)} label="Best test ROC-AUC" sub={`${m.offer.best}, offer model`} />
-              <Stat value="4" label="Prediction tasks" sub="6-month job · offer · salary · time" />
+
+          <figure className="lg:col-span-7 lg:pl-6">
+            <figcaption className="mb-4 max-w-lg text-sm text-muted">
+              Share of respondents with at least one job offer, by experience and family income (four groups found by K-Means clustering)
+            </figcaption>
+            <div className="grid grid-cols-[auto_1fr_1fr] border-t-2 border-ink">
+              <div />
+              <div className="border-b border-rule px-4 py-3 text-sm font-semibold text-ink">Higher family income</div>
+              <div className="border-b border-rule px-4 py-3 text-sm font-semibold text-ink">Lower family income</div>
+              <RowHead>Built experience</RowHead>
+              <Cell c={cells.expHigh} />
+              <Cell c={cells.expLow} />
+              <RowHead>Little experience</RowHead>
+              <Cell c={cells.noExpHigh} />
+              <Cell c={cells.noExpLow} />
             </div>
-            <div className="mt-6 rounded-xl border border-warning/25 bg-warning/5 p-3 text-xs text-ink/75">
-              Most records are simulated to augment a small survey ({m.dataset.real} complete real responses). Results demonstrate the method and should not be read as facts about all Pakistani graduates.
-            </div>
-          </Card>
+            <p className="mt-4 max-w-lg text-sm text-ink">
+              Lower-income students who build experience reach the same offer rate as higher-income students who don't, and almost three times the rate of lower-income students who don't.
+            </p>
+          </figure>
         </div>
       </section>
 
-      {/* How it works */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <SectionHeading eyebrow="How it works" title="From your answers to a personal career outlook" />
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {[
-            { icon: ClipboardList, t: '1. Tell us about yourself', d: 'Five short steps: education, academics, skills and experience, background, and network. Only questions our models were trained on.' },
-            { icon: Cpu, t: '2. Models score your profile', d: `Your answers go through the same cleaning and encoding used in training, then into the best model for each task, chosen by cross-validation.` },
-            { icon: Lightbulb, t: '3. Understand and act', d: 'SHAP values show what raised or lowered your estimate; what-if runs of the model rank the changes most likely to help.' },
-          ].map(({ icon: I, t, d }) => (
-            <Card key={t} className="p-6">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent/12 text-accent"><I className="h-5 w-5" /></span>
-              <h3 className="mt-4 font-semibold text-ink">{t}</h3>
-              <p className="mt-2 text-sm text-muted">{d}</p>
-            </Card>
-          ))}
+      <Section title="The survey">
+        <div className="prose-serif max-w-2xl">
+          <p>
+            We designed a 34-question Google Form for final-year students and graduates of the last five years. It covers academics, internships and projects,
+            household income and parental education, where people grew up, and who helped them find work, then asks about interview calls, offers, salary and how long the job search took.
+          </p>
         </div>
-      </section>
+        <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-8 md:grid-cols-4">
+          <Figure value={m.dataset.rows_analysed.toLocaleString()} label="respondents analysed" />
+          <Figure value="24" label="factors per person" />
+          <Figure value={pct(m.dataset.offer_rate)} label="have at least one offer" />
+          <Figure value={m.offer.models.find((x) => x.model === m.offer.best).roc_auc.toFixed(2)} label="ROC-AUC of the offer model (0.5 = guessing)" />
+        </dl>
+        <p className="mt-10 max-w-2xl border-l-4 border-ochre bg-ochre-soft px-4 py-3 text-sm text-ink">
+          We received 43 real responses, {m.dataset.real} of them complete and in scope. To reach the 1,000-row minimum for the course, we added {m.dataset.synthetic.toLocaleString()} simulated respondents,
+          each labelled in the data. The patterns show how the method works; they need more real responses before anyone acts on them.
+        </p>
+      </Section>
 
-      {/* Themes */}
-      <section className="border-y border-navy-600/60 bg-navy-850">
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-          <SectionHeading eyebrow="What the models look at" title="Five areas that shape early career outcomes">
-            Each card compares the share of respondents with at least one job offer in two contrasting groups of the dataset.
-          </SectionHeading>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
-            {themes.map(({ icon: I, title, body, c, la, lb }) => (
-              <Card key={title} className="flex flex-col p-5">
-                <I className="h-5 w-5 text-violet" />
-                <h3 className="mt-3 font-semibold text-ink">{title}</h3>
-                <p className="mt-1.5 flex-1 text-sm text-muted">{body}</p>
-                <div className="mt-5 space-y-2.5">
-                  {[[la, c?.[0], true], [lb, c?.[1], false]].map(([lab, v, hi]) => (
-                    <div key={lab}>
-                      <div className="flex justify-between text-xs"><span className="text-muted">{lab}</span><span className="tabular-nums text-ink">{v == null ? '…' : pct(v)}</span></div>
-                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-navy-600">
-                        <div className="h-full rounded-full transition-all duration-700" style={{ width: `${(v || 0) * 100}%`, background: hi ? 'var(--color-series-1)' : 'var(--color-faint)' }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
+      <Section title="What the data says">
+        {!findings ? <p className="text-muted">Loading the survey data…</p> : (
+          <div className="grid gap-x-14 gap-y-14 md:grid-cols-2">
+            {findings.map((f) => (
+              <article key={f.title}>
+                <h3 className="text-xl font-bold leading-snug tracking-tight text-ink">{f.title}</h3>
+                <p className="mt-3 max-w-md text-[0.95rem] leading-relaxed text-muted">{f.text}</p>
+                <Bars bars={f.bars} />
+              </article>
             ))}
           </div>
-        </div>
-      </section>
+        )}
+        <p className="mt-12 text-sm text-muted">
+          Bars show the share of respondents with at least one job offer. Odds figures come from a logistic regression that holds the other factors constant.{' '}
+          <a href="#/explore" className="font-semibold text-ink underline decoration-rule hover:decoration-ink">Explore the full data</a>
+        </p>
+      </Section>
 
-      {/* Methodology */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
-        <div className="grid gap-12 lg:grid-cols-2">
-          <div>
-            <SectionHeading eyebrow="Methodology" title="How the predictions are made" />
-            <ul className="mt-6 space-y-4 text-sm text-ink/85">
-              {[
-                ['Data', `Google Form survey of final-year students and graduates (≤5 years), augmented to 1,500 rows; ${m.dataset.rows_analysed.toLocaleString()} pass cleaning (screening, duplicates, attention check, consistency rules).`],
-                ['Preparation', 'Ordinal and one-hot encoding, median imputation with missing-value flags, scaling — all fitted inside the model pipeline to avoid leakage. Outcomes are never used as inputs.'],
-                ['Models compared', 'Majority and random baselines, Logistic Regression, Naive Bayes, KNN, Decision Tree and Random Forest, tuned with stratified 5-fold cross-validation.'],
-                ['Model choice', `Each task uses the model with the best cross-validated score: ${m.job_6m.best} for the 6-month estimate (ROC-AUC ${m.job_6m.models.find((x) => x.model === m.job_6m.best).roc_auc.toFixed(2)}), ${m.salary.best} for salary, ${m.months.best} for time to job.`],
-                ['Explanations', 'SHAP values split each prediction into the contribution of every answer; what-if runs re-score your profile after changing one answer.'],
-              ].map(([k, v]) => (
-                <li key={k} className="flex gap-3"><Database className="mt-0.5 h-4 w-4 shrink-0 text-accent" /><div><span className="font-medium text-ink">{k}. </span>{v}</div></li>
-              ))}
-            </ul>
-            <Button variant="secondary" className="mt-8" onClick={() => go('/models')}>See model evaluation</Button>
-          </div>
-          <Card className="p-6 sm:p-8">
-            <ShieldCheck className="h-6 w-6 text-good" />
-            <h3 className="mt-3 text-lg font-semibold">Read this before you use the results</h3>
-            <ul className="mt-4 list-disc space-y-2.5 pl-5 text-sm text-ink/80">
-              <li>Results are estimates based on patterns in the available dataset, not a guarantee that you will or won't get a job.</li>
-              <li>Correlation is not causation: a factor linked to offers in the data may not cause them.</li>
-              <li>Socioeconomic and geographic answers describe patterns in the data. They are not personal limitations, and the plan only suggests things you can change.</li>
-              <li>Estimates are less reliable for profiles that are rare in the dataset; the dashboard tells you when that applies.</li>
-              <li>Most of the dataset is simulated from a small real survey.</li>
-            </ul>
-          </Card>
+      <Section title="Who can use this">
+        <div className="grid gap-12 md:grid-cols-3">
+          <Use
+            who="Students"
+            what="Enter your profile and see your chance of starting work within six months of graduating, which of your answers help or hold you back, and the changes that would raise your chances most."
+            action="Check your profile" onClick={() => go('/predict')}
+          />
+          <Use
+            who="Career offices and universities"
+            what="Eight recommendations, each tied to a result: where support for internships, referrals and English would reach the students who need it, and which fields need targeted placement help."
+            action="Read the recommendations" onClick={() => go('/universities')}
+          />
+          <Use
+            who="Teachers and examiners"
+            what="How the data was cleaned, which models were compared against which baselines, how well each one does, and where the method falls short."
+            action="See the method" onClick={() => go('/models')}
+          />
         </div>
-      </section>
+      </Section>
+
+      <Section title="Read before using">
+        <ul className="max-w-2xl space-y-3 text-[0.95rem] leading-relaxed text-ink">
+          <li>These are patterns in survey answers, not causes. A factor that goes with getting hired may not be the reason someone was hired.</li>
+          <li>Predictions describe people with profiles like yours, not you. They are estimates, never a guarantee.</li>
+          <li>Family income and province describe the data, not personal limits. The improvement plan only suggests things you can change.</li>
+          <li>Most respondents are simulated, so treat every number here as a demonstration until more real responses are collected.</li>
+        </ul>
+      </Section>
+    </div>
+  )
+}
+
+function RowHead({ children }) {
+  return <div className="flex items-center border-b border-rule py-4 pr-5 text-sm font-semibold text-ink">{children}</div>
+}
+
+function Cell({ c }) {
+  const v = c?.rate
+  // Darker plum for higher rates; numbers switch to white on the dark fill.
+  const strength = v == null ? 0 : Math.min(1, Math.max(0.08, (v - 0.1) / 0.7))
+  const dark = strength > 0.55
+  return (
+    <div className="flex min-h-[9.5rem] flex-col justify-between border-b border-l border-rule p-4 sm:min-h-[11rem] sm:p-5"
+      style={{ background: `rgba(74, 31, 61, ${strength})` }}>
+      <span className={`text-5xl font-extrabold leading-none tracking-[-0.04em] tabular-nums sm:text-7xl ${dark ? 'text-white' : 'text-ink'}`}>
+        {v == null ? '…' : Math.round(v * 100)}<span className="text-2xl sm:text-4xl">%</span>
+      </span>
+      <span className={`text-xs ${dark ? 'text-white/80' : 'text-muted'}`}>{c ? `${c.n} respondents` : ''}</span>
+    </div>
+  )
+}
+
+function Section({ title, children }) {
+  return (
+    <section className="mx-auto max-w-7xl px-5 sm:px-8">
+      <div className="grid gap-6 border-t border-ink py-14 lg:grid-cols-12 lg:py-20">
+        <h2 className="text-lg font-bold text-ink lg:col-span-3">{title}</h2>
+        <div className="lg:col-span-9">{children}</div>
+      </div>
+    </section>
+  )
+}
+
+function Figure({ value, label }) {
+  return (
+    <div>
+      <dt className="sr-only">{label}</dt>
+      <dd className="text-4xl font-extrabold tracking-[-0.03em] text-ink tabular-nums sm:text-5xl">{value}</dd>
+      <dd className="mt-2 max-w-[12rem] text-sm text-muted">{label}</dd>
+    </div>
+  )
+}
+
+function Bars({ bars }) {
+  const top = Math.max(...bars.map((b) => b.rate || 0))
+  // Bars run on an absolute 0–100% scale so groups can be compared across charts.
+  return (
+    <div className="mt-6 space-y-3">
+      {bars.map((b) => (
+        <div key={b.label} className="grid grid-cols-[9.5rem_1fr_3rem] items-center gap-3 text-sm">
+          <span className="text-ink">{b.label}</span>
+          <span className="h-3 bg-panel" aria-hidden>
+            <span className="block h-full" style={{ width: `${(b.rate || 0) * 100}%`, background: b.rate === top ? 'var(--color-plum)' : '#8d6a83' }} />
+          </span>
+          <span className="text-right font-semibold tabular-nums text-ink">{pct(b.rate)}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Use({ who, what, action, onClick }) {
+  return (
+    <div className="flex flex-col">
+      <h3 className="text-xl font-bold tracking-tight text-ink">{who}</h3>
+      <p className="mt-3 flex-1 text-[0.95rem] leading-relaxed text-muted">{what}</p>
+      <button onClick={onClick} className="mt-6 self-start border-b-2 border-plum pb-0.5 text-sm font-semibold text-plum hover:border-ink hover:text-ink">{action}</button>
     </div>
   )
 }

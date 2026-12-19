@@ -52,10 +52,10 @@ export default function Explore() {
 
       {/* KPIs */}
       <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Card className="p-5"><Stat value={data.length.toLocaleString()} label="Student records" sub={`${data.filter((r) => r.source === 'Real').length} real`} /></Card>
-        <Card className="p-5"><Stat value={pct(rate(data))} label="Received ≥ 1 job offer" /></Card>
-        <Card className="p-5"><Stat value={pct(rate(data, 'job_6m'))} label="Graduates in work within 6 months" sub={`of ${data.filter((r) => r.job_6m === 0 || r.job_6m === 1).length} with a known outcome`} /></Card>
-        <Card className="p-5"><Stat value={num(median(data.map((r) => r.cgpa)), 2)} label="Median CGPA" sub={`${num(median(data.map((r) => r.internships)), 0)} internship median`} /></Card>
+        <div><Stat value={data.length.toLocaleString()} label="Student records" sub={`${data.filter((r) => r.source === 'Real').length} real`} /></div>
+        <div><Stat value={pct(rate(data))} label="Received ≥ 1 job offer" /></div>
+        <div><Stat value={pct(rate(data, 'job_6m'))} label="Graduates in work within 6 months" sub={`of ${data.filter((r) => r.job_6m === 0 || r.job_6m === 1).length} with a known outcome`} /></div>
+        <div><Stat value={num(median(data.map((r) => r.cgpa)), 2)} label="Median CGPA" sub={`${num(median(data.map((r) => r.internships)), 0)} internship median`} /></div>
       </div>
 
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
@@ -111,7 +111,7 @@ function RateChart({ title, groups, xLabel, horizontal }) {
   const hi = g.reduce((a, b) => ((b.rate ?? -1) > (a?.rate ?? -1) ? b : a), null)
   const lo = g.reduce((a, b) => ((b.rate ?? 2) < (a?.rate ?? 2) ? b : a), null)
   const finding = hi && lo && hi !== lo ? `${pct(hi.rate)} of the "${hi.group}" group got an offer, vs ${pct(lo.rate)} for "${lo.group}".` : null
-  const tip = <Tooltip cursor={{ fill: 'rgba(148,163,184,.08)' }} content={<TooltipBox fmt={(v, p) => `${pct(v)} (n = ${p.payload.n})`} />} />
+  const tip = <Tooltip cursor={{ fill: 'rgba(26,25,24,.05)' }} content={<TooltipBox fmt={(v, p) => `${pct(v)} (n = ${p.payload.n})`} />} />
   return (
     <ChartCard title={title} finding={finding} table={{ columns: ['Group', 'Offer rate', 'Respondents'], rows: g.map((x) => [x.group, pct(x.rate, 1), x.n]) }}
       footer={xLabel && !horizontal ? xLabel : null}>
@@ -123,8 +123,8 @@ function RateChart({ title, groups, xLabel, horizontal }) {
             <XAxis dataKey="group" {...axisProps} interval={0} />
             <YAxis {...axisProps} domain={[0, 1]} tickFormatter={(v) => pct(v)} />
             {tip}
-            <Bar dataKey="rate" name="Offer rate" fill={C.s1} radius={[4, 4, 0, 0]} maxBarSize={48}>
-              <LabelList dataKey="rate" position="top" formatter={(v) => pct(v)} style={{ fill: '#cbd5e1', fontSize: 11 }} />
+            <Bar dataKey="rate" name="Offer rate" fill={C.s1} radius={[0, 0, 0, 0]} maxBarSize={48}>
+              <LabelList dataKey="rate" position="top" formatter={(v) => pct(v)} style={{ fill: '#1a1918', fontSize: 11 }} />
             </Bar>
           </BarChart>
         </ResponsiveContainer>
@@ -168,9 +168,9 @@ function Skills({ data }) {
             <CartesianGrid vertical={false} stroke={C.grid} />
             <XAxis dataKey="level" {...axisProps} />
             <YAxis {...axisProps} domain={[0, 1]} tickFormatter={(v) => pct(v)} />
-            <Tooltip cursor={{ fill: 'rgba(148,163,184,.08)' }} content={<TooltipBox fmt={(v) => pct(v)} labelFmt={(l) => `Rating ${l}`} />} />
-            <Bar dataKey="tech" name="Technical" fill={C.s1} radius={[4, 4, 0, 0]} maxBarSize={28} />
-            <Bar dataKey="english" name="English" fill={C.s2} radius={[4, 4, 0, 0]} maxBarSize={28} />
+            <Tooltip cursor={{ fill: 'rgba(26,25,24,.05)' }} content={<TooltipBox fmt={(v) => pct(v)} labelFmt={(l) => `Rating ${l}`} />} />
+            <Bar dataKey="tech" name="Technical" fill={C.s1} radius={[0, 0, 0, 0]} maxBarSize={28} />
+            <Bar dataKey="english" name="English" fill={C.s2} radius={[0, 0, 0, 0]} maxBarSize={28} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -191,9 +191,9 @@ function SalaryDist({ worked }) {
             <CartesianGrid vertical={false} stroke={C.grid} />
             <XAxis dataKey="band" {...axisProps} interval={0} tick={{ fill: C.axis, fontSize: 11 }} />
             <YAxis {...axisProps} tickFormatter={(v) => pct(v)} />
-            <Tooltip cursor={{ fill: 'rgba(148,163,184,.08)' }} content={<TooltipBox fmt={(v, p) => `${pct(v)} (${p.payload.count} people)`} labelFmt={(l) => `PKR ${l}`} />} />
-            <Bar dataKey="share" name="Share" fill={C.s1} radius={[4, 4, 0, 0]} maxBarSize={56}>
-              <LabelList dataKey="share" position="top" formatter={(v) => pct(v)} style={{ fill: '#cbd5e1', fontSize: 11 }} />
+            <Tooltip cursor={{ fill: 'rgba(26,25,24,.05)' }} content={<TooltipBox fmt={(v, p) => `${pct(v)} (${p.payload.count} people)`} labelFmt={(l) => `PKR ${l}`} />} />
+            <Bar dataKey="share" name="Share" fill={C.s1} radius={[0, 0, 0, 0]} maxBarSize={56}>
+              <LabelList dataKey="share" position="top" formatter={(v) => pct(v)} style={{ fill: '#1a1918', fontSize: 11 }} />
             </Bar>
           </BarChart>
         </ResponsiveContainer>
@@ -248,9 +248,9 @@ function Correlations({ data }) {
         {list.map((x) => (
           <div key={x.name} className="grid grid-cols-[130px_1fr_44px] items-center gap-3 text-sm" title={`ρ = ${x.rho.toFixed(3)}`}>
             <span className="text-muted">{x.name}</span>
-            <div className="relative h-2.5 rounded-full bg-navy-600">
+            <div className="relative h-2.5 bg-navy-600">
               <div className="absolute left-1/2 top-[-3px] h-4 w-px bg-navy-500" />
-              <div className="absolute h-2.5 rounded-full" style={{
+              <div className="absolute h-2.5" style={{
                 left: x.rho >= 0 ? '50%' : `${50 - (Math.abs(x.rho) / max) * 50}%`, width: `${(Math.abs(x.rho) / max) * 50}%`,
                 background: x.rho >= 0 ? C.s1 : C.neg }} />
             </div>

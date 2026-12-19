@@ -165,14 +165,17 @@ python backend/server.py
 
 Open **http://localhost:8000**. Node.js is not needed because the built website is included. Use **Fill with example** on the form for a quick demo.
 
-### What the app shows
+### What the website shows
 
-| Page | What it does |
-| --- | --- |
-| **Predict** | A 5-step form with the 28 inputs the models were trained on |
-| **My results** | Chance of work within 6 months (Random Forest), chance of at least one offer (Logistic Regression), likely salary band, time to first job (marked unreliable), the answers that raised or lowered the estimate (SHAP), a ranked improvement plan, and the student's profile group (K-Means) |
-| **Explore the Data** | Interactive charts calculated live from the cleaned dataset, with filters |
-| **Models & Method** | The evaluation tables behind every prediction |
+The site is organised around who uses the data and for what.
+
+| Page | For | What it does |
+| --- | --- | --- |
+| **Findings** (home) | Everyone | The data story: the experience × family income result, what the survey asked, four findings drawn live from the data, and its limits |
+| **Check your profile** | Students | A 5-step form with the 28 inputs the models were trained on, then personal results: chance of work within 6 months (Random Forest), chance of at least one offer (Logistic Regression), likely salary band, time to first job (marked unreliable), the answers that raised or lowered the estimate (SHAP), a ranked improvement plan and the student's profile group (K-Means) |
+| **For universities** | Career offices and universities | Eight recommendations, each with the result it rests on, with offer rates calculated live from the data |
+| **Explore the data** | Anyone | Interactive charts of the cleaned dataset with filters |
+| **Method** | Teachers and examiners | Every model compared with its baseline, the confusion matrix and how each prediction is chosen |
 
 The app loads the saved models and never retrains them. Answers are used only to make the prediction and are not stored.
 
