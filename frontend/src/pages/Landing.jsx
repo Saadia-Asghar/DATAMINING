@@ -88,6 +88,35 @@ export default function Landing({ meta, go }) {
         </div>
       </section>
 
+      {/* Who the survey is for: the first thing after the opening result */}
+      <section className="border-t-2 border-ink bg-panel">
+        <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:py-14">
+          <h2 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">Who this survey helps</h2>
+          <div className="mt-8 grid gap-px bg-rule sm:grid-cols-2 lg:grid-cols-4">
+            <Use
+              who="Students and recent graduates"
+              what="See your chance of a job within six months, what helps or holds you back, and what to work on first."
+              action="Check my chances" onClick={() => go('/predict?for=student')}
+            />
+            <Use
+              who="Universities and career offices"
+              what="Eight actions, each backed by a result: internships, alumni referrals, English training and help for weaker fields."
+              action="See recommendations" onClick={() => go('/universities')}
+            />
+            <Use
+              who="NGOs, scholarship programmes and policymakers"
+              what="Which students fall behind, by family income, first-generation status and where they grew up, and which programmes would help."
+              action="See the evidence" onClick={() => go('/policy')}
+            />
+            <Use
+              who="Teachers, researchers and survey teams"
+              what="How the data was collected and cleaned, how each model compares with guessing, and the questionnaire and code to reuse."
+              action="See the method" onClick={() => go('/models')}
+            />
+          </div>
+        </div>
+      </section>
+
       <Section title="The survey">
         <div className="prose-serif max-w-2xl">
           <p>
@@ -125,25 +154,6 @@ export default function Landing({ meta, go }) {
         </p>
       </Section>
 
-      <Section title="Who can use this">
-        <div className="grid gap-12 md:grid-cols-3">
-          <Use
-            who="Students"
-            what="Enter your profile and see your chance of starting work within six months of graduating, which of your answers help or hold you back, and the changes that would raise your chances most."
-            action="Check your profile" onClick={() => go('/predict?for=student')}
-          />
-          <Use
-            who="Career offices and universities"
-            what="Eight recommendations, each tied to a result: where support for internships, referrals and English would reach the students who need it, and which fields need targeted placement help."
-            action="Read the recommendations" onClick={() => go('/universities')}
-          />
-          <Use
-            who="Teachers and examiners"
-            what="How the data was cleaned, which models were compared against which baselines, how well each one does, and where the method falls short."
-            action="See the method" onClick={() => go('/models')}
-          />
-        </div>
-      </Section>
 
       <Section title="Read before using">
         <ul className="max-w-2xl space-y-3 text-[0.95rem] leading-relaxed text-ink">
@@ -218,10 +228,10 @@ function Bars({ bars }) {
 
 function Use({ who, what, action, onClick }) {
   return (
-    <div className="flex flex-col">
-      <h3 className="text-xl font-bold tracking-tight text-ink">{who}</h3>
-      <p className="mt-3 flex-1 text-[0.95rem] leading-relaxed text-muted">{what}</p>
-      <button onClick={onClick} className="mt-6 self-start border-b-2 border-plum pb-0.5 text-sm font-semibold text-plum hover:border-ink hover:text-ink">{action}</button>
-    </div>
+    <button onClick={onClick} className="group flex flex-col bg-paper p-6 text-left hover:bg-plum-soft">
+      <span className="text-lg font-bold leading-snug tracking-tight text-ink">{who}</span>
+      <span className="mt-3 flex-1 text-[0.95rem] leading-relaxed text-muted">{what}</span>
+      <span className="mt-6 self-start border-b-2 border-plum pb-0.5 text-sm font-semibold text-plum group-hover:border-ink group-hover:text-ink">{action}</span>
+    </button>
   )
 }

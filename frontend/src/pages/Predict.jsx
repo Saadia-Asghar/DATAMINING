@@ -209,6 +209,7 @@ function WhoAreYou({ onStudent }) {
   const options = [
     { who: 'I am a final-year student or a recent graduate', what: 'Answer five short sets of questions and see your chance of a job, your likely salary, and what to work on. About 3 minutes.', action: 'Check my chances', go: onStudent },
     { who: 'I work at a university or career office', what: 'See what the survey suggests universities can do to help more students get hired.', action: 'See recommendations', go: () => { window.location.hash = '/universities' } },
+    { who: 'I work for an NGO, scholarship programme or in policy', what: 'See which students fall behind and which programmes the survey suggests would help them.', action: 'See the evidence', go: () => { window.location.hash = '/policy' } },
     { who: 'I am a teacher or examiner', what: 'See how the data was cleaned, which methods were used, and how well each one works.', action: 'See the method', go: () => { window.location.hash = '/models' } },
   ]
   return (

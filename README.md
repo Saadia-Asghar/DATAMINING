@@ -173,11 +173,12 @@ The site is organised around who uses the data and for what.
 
 | Page | For | What it does |
 | --- | --- | --- |
-| **Findings** (home) | Everyone | The data story: the experience × family income result, what the survey asked, four findings drawn live from the data, and its limits |
-| **Check your profile** | Students | A 5-step form with the 28 inputs the models were trained on, then personal results: chance of work within 6 months (Random Forest), chance of at least one offer (Logistic Regression), likely salary band, time to first job (marked unreliable), the answers that raised or lowered the estimate (SHAP), a ranked improvement plan and the student's profile group (K-Means) |
+| **Findings** (home) | Everyone | The main result, a band showing who the survey helps, what the survey asked, four findings drawn live from the data, and its limits |
+| **For students** | Students and recent graduates | Asks "Who are you?", then a 5-step form and personal results in plain language: chance of work within 6 months, chance of an offer, likely salary, what helps or holds them back, what to work on, and their profile group |
 | **For universities** | Career offices and universities | Eight recommendations, each with the result it rests on, with offer rates calculated live from the data |
+| **For NGOs and policy** | NGOs, scholarship programmes, policymakers | Which students fall behind (first-generation, family income, city size, experience), the programmes the data points to and who could run them, and how to reuse the survey |
 | **Explore the data** | Anyone | Interactive charts of the cleaned dataset with filters |
-| **Method** | Teachers and examiners | Every model compared with its baseline, the confusion matrix and how each prediction is chosen |
+| **Method** | Teachers, examiners and researchers | The pipeline, every model against its baseline, groups, rules and checks, shown visually with all the numbers one click away |
 
 The app loads the saved models and never retrains them. Answers are used only to make the prediction and are not stored.
 

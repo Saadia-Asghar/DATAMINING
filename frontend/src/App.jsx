@@ -8,11 +8,13 @@ import Results from './pages/Results'
 import Explore from './pages/Explore'
 import Models from './pages/Models'
 import Universities from './pages/Universities'
+import Policy from './pages/Policy'
 
 const ROUTES = [
   { path: '/', label: 'Findings' },
-  { path: '/predict', label: 'Check your profile' },
+  { path: '/predict', label: 'For students' },
   { path: '/universities', label: 'For universities' },
+  { path: '/policy', label: 'For NGOs and policy' },
   { path: '/explore', label: 'Explore the data' },
   { path: '/models', label: 'Method' },
 ]
@@ -54,6 +56,7 @@ export default function App() {
   else if (route === '/explore') page = <Explore meta={meta} />
   else if (route === '/models') page = <Models meta={meta} />
   else if (route === '/universities') page = <Universities go={go} />
+  else if (route === '/policy') page = <Policy go={go} />
   else page = <Landing meta={meta} go={go} />
 
   return (
