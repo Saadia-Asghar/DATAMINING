@@ -32,7 +32,7 @@ from pipeline import load_clean, make_pre, FEATURES, NUM, CAT, SEED, SALARY_BAND
 OUT = ROOT / "models"; OUT.mkdir(exist_ok=True)
 d = load_clean(ROOT / "data" / "Career Success Survey - Augmented 1500.xlsx")
 print("analysis rows:", len(d))
-assert len(d) == 1176, "cleaned row count differs from the notebook"
+assert len(d) == 1183, "cleaned row count differs from the notebook"
 metrics = {"dataset": {}, "offer": {}, "job_6m": {}, "salary": {}, "months": {}}
 
 # ---------------- 1. Got >=1 offer: the notebook's tuned models on the train split ----------------
@@ -65,7 +65,7 @@ offer_best = max((n for n in cv_auc if "Baseline" not in n), key=cv_auc.get)
 offer_model = fitted[offer_best]
 te_auc = roc_auc_score(y_te, offer_model.predict_proba(X_te)[:, 1])
 print(f"offer model: {offer_best}, test ROC-AUC {te_auc:.3f}")
-assert offer_best == "Logistic Regression" and abs(te_auc - 0.853) < 0.001, "does not reproduce the notebook (0.853)"
+assert offer_best == "Logistic Regression" and abs(te_auc - 0.856) < 0.001, "does not reproduce the notebook (0.856)"
 cm = confusion_matrix(y_te, offer_model.predict(X_te)).tolist()
 metrics["offer"] = {"best": offer_best, "selected_by": "cross-validated ROC-AUC on the training split",
                     "test_size": int(len(y_te)), "train_size": int(len(y_tr)), "confusion_matrix": cm,
@@ -171,7 +171,7 @@ joblib.dump({"features": SEG_NUM, "medians": seg_medians.to_dict(), "scaler": sc
 metrics["segments"] = {k: {kk: round(float(vv), 3) for kk, vv in v.items()} for k, v in seg_profile.T.to_dict().items()}
 
 # ---------------- 6. Data for the app ----------------
-metrics["dataset"] = {"rows_total": 1500, "rows_analysed": int(len(d)), "real": int((d.source == "Real").sum()),
+metrics["dataset"] = {"rows_total": 1512, "rows_analysed": int(len(d)), "real": int((d.source == "Real").sum()),
                       "synthetic": int((d.source == "Synthetic").sum()), "offer_rate": round(float(d.got_offer.mean()), 3),
                       "medians": {c: float(d[c].median()) for c in ["age", "cgpa", "internships", "tech_skill", "english"]},
                       "survey_date": str(d["timestamp"].max().date())}

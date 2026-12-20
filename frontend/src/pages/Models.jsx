@@ -71,7 +71,7 @@ export default function Models({ meta }) {
           <li><span className="font-semibold">No leakage.</span> Interview calls, offers, salary and timing are never inputs, and all cleaning is fitted inside each training fold.</li>
           <li><span className="font-semibold">Test set used once.</span> Settings were tuned with 5-fold cross-validation on the training data only.</li>
           <li><span className="font-semibold">Fairness.</span> Similar for women and men; the model misses more successful public-university and lower-income students.</li>
-          <li><span className="font-semibold">Real responses.</span> Trained on simulated rows, the model got 8 of the 12 real students right, so the patterns need confirming.</li>
+          <li><span className="font-semibold">Real responses.</span> Trained on simulated rows, the model got 10 of the 19 real students right, no better than guessing, so the patterns need confirming.</li>
         </ul>
       </Block>
     </div>

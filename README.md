@@ -35,8 +35,8 @@ We designed our own survey, took the data through the full data mining pipeline 
 
 | Task | Best method | Result | Baseline |
 | --- | --- | --- | --- |
-| Got at least 1 job offer | Logistic Regression | ROC-AUC **0.85**, F1 0.73 (held-out test set) | ROC-AUC 0.50, accuracy 0.56 |
-| Job within 6 months of graduation | Random Forest | ROC-AUC **0.79**, F1 0.70 (5-fold CV) | Accuracy 0.51 |
+| Got at least 1 job offer | Logistic Regression | ROC-AUC **0.86**, F1 0.77 (held-out test set) | ROC-AUC 0.50, accuracy 0.56 |
+| Job within 6 months of graduation | Random Forest | ROC-AUC **0.80**, F1 0.71 (5-fold CV) | Accuracy 0.51 |
 | Starting salary band | Logistic Regression | Macro-F1 **0.34**, within one band 83% | Macro-F1 0.14, within one band 68% |
 | Months to first job | None | No model beats the baseline (a negative finding) | MAE 1.64 months |
 | Segmentation | K-Means, k = 2 (plus a k = 4 view) | Silhouette 0.18; offer rate 64% vs 25% | – |
@@ -55,9 +55,9 @@ We designed our own survey, took the data through the full data mining pipeline 
 - **Source:** our own Google Form survey for final-year students and graduates of the last 5 years at Pakistani universities. One respondent is one row.
 - **Features:** 24 predictors covering academics (CGPA, field, degree level, university type and standing), experience (internships, projects, certifications, paid work, self-rated skills), family background (household income, parental education, first-generation status, older siblings, living situation), geography (province, city size) and support (career services, referral sources). Both categorical and numerical features are included.
 - **Outcomes:** interview calls, job offers, job status, months to first job, starting salary band, how the job was found, and whether it matches the degree.
-- **Size:** 1,500 rows in `data/`; 1,176 are analysed after cleaning.
+- **Size:** 1,512 rows in `data/`; 1,183 are analysed after cleaning.
 
-> **Important.** The survey received 43 real responses, of which 12 are complete and within the target population after cleaning. To reach the 1,000-row minimum, the dataset was augmented with simulated respondents generated from a rule-based model of how background, academics and experience relate to job outcomes. Every row is labelled in the `Data source` column. About 99% of the analysed rows are simulated, so the results demonstrate the data mining method and should not be read as facts about Pakistani graduates. Section 3.6 of the notebook tests the models on the real responses.
+> **Important.** The survey received 55 real responses, of which 19 are complete and within the target population after cleaning. To reach the 1,000-row minimum, the dataset was augmented with simulated respondents generated from a rule-based model of how background, academics and experience relate to job outcomes. Every row is labelled in the `Data source` column. About 99% of the analysed rows are simulated, so the results demonstrate the data mining method and should not be read as facts about Pakistani graduates. Section 3.6 of the notebook tests the models on the real responses.
 
 ---
 
@@ -126,7 +126,7 @@ The work was divided equally. Each member owned one coding part of the notebook 
 DATAMINING/
 ├── report/        Project report (PDF)
 ├── notebook/      Career_Success_Analysis.ipynb, the full analysis
-├── data/          Survey dataset, 1,500 rows (Data source column marks real and simulated rows)
+├── data/          Survey dataset, 1,512 rows (Data source column marks real and simulated rows)
 ├── models/        Saved models, evaluation results (metrics.json) and the cleaned data used by the app
 ├── ml/            pipeline.py (cleaning and encoding shared with the app), export_models.py (rebuilds models)
 ├── backend/       server.py, the FastAPI prediction API; also serves the website locally
@@ -231,7 +231,7 @@ Each recommendation traces back to a result in the notebook and report.
 
 ## Limitations and ethics
 
-- **Simulated data:** about 99% of analysed rows are simulated. Trained on simulated rows, the model scored ROC-AUC 0.61 on the 12 real respondents, so the findings need real data before use.
+- **Simulated data:** about 99% of analysed rows are simulated. Trained on simulated rows, the model scored ROC-AUC 0.51 on the 19 real respondents (10 of 19 correct), so the findings need real data before use.
 - **Association, not causation:** every result describes a relationship, not a cause.
 - **Privacy:** the survey collects income, parental education, first-generation status and employment outcomes. It collects no names or emails, and results are reported only in aggregate.
 - **Fairness:** the model has lower recall for public-university students (0.61) and the PKR 50,000–150,000 income band (0.59), so it should never be used to allocate opportunities.

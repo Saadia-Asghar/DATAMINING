@@ -131,7 +131,7 @@ export default function Landing({ meta, go }) {
           <Figure value={`${Math.round(m.offer.models.find((x) => x.model === m.offer.best).accuracy * 100)}%`} label="of test cases where the model guessed right about an offer" />
         </dl>
         <p className="mt-10 max-w-2xl border-l-4 border-ochre bg-ochre-soft px-4 py-3 text-sm text-ink">
-          We received 43 real responses, {m.dataset.real} of them complete and in scope. To reach the 1,000-row minimum for the course, we added {m.dataset.synthetic.toLocaleString()} simulated respondents,
+          We received 55 real responses, {m.dataset.real} of them complete and in scope. To reach the 1,000-row minimum for the course, we added {m.dataset.synthetic.toLocaleString()} simulated respondents,
           each labelled in the data. The patterns show how the method works; they need more real responses before anyone acts on them.
         </p>
       </Section>

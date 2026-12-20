@@ -112,7 +112,7 @@ export default function Policy({ go }) {
           <div className="lg:col-span-7">
             <h2 className="text-2xl font-bold tracking-tight text-ink">Run the survey with us</h2>
             <p className="prose-serif mt-4">
-              The patterns on this site come mostly from simulated respondents built around 43 real ones. Survey organisations, universities and NGOs can reuse our 34 questions (they are the columns of the data file),
+              The patterns on this site come mostly from simulated respondents built around 55 real ones. Survey organisations, universities and NGOs can reuse our 34 questions (they are the columns of the data file),
               cleaning code and models on their own students, and replace the simulated data with real responses.
             </p>
           </div>

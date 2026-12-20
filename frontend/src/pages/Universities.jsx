@@ -56,7 +56,7 @@ export default function Universities({ go }) {
     {
       title: 'Collect more real responses before acting',
       do: 'Run the survey across more universities and repeat the analysis on real data only.',
-      evidence: 'On the 12 real students in our survey, the model did only a little better than guessing. The patterns need confirming.',
+      evidence: 'On the 19 real students in our survey, the model did no better than guessing. The patterns need confirming.',
     },
   ]
 
