@@ -234,7 +234,7 @@ Each recommendation traces back to a result in the notebook and report.
 - **Simulated data:** about 99% of analysed rows are simulated. Trained on simulated rows, the model scored ROC-AUC 0.51 on the 19 real respondents (10 of 19 correct), so the findings need real data before use.
 - **Association, not causation:** every result describes a relationship, not a cause.
 - **Privacy:** the survey collects income, parental education, first-generation status and employment outcomes. It collects no names or emails, and results are reported only in aggregate.
-- **Fairness:** the model has lower recall for public-university students (0.61) and the PKR 50,000–150,000 income band (0.59), so it should never be used to allocate opportunities.
+- **Fairness:** the model has lower recall for private-university students (0.69 vs 0.85 public) and the below PKR 50,000 income band (0.50), so it should never be used to allocate opportunities.
 
 ---
 
