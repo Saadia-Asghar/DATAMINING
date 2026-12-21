@@ -100,7 +100,7 @@ function Slide({ id, st }) {
 }
 
 /* ---------- building blocks ---------- */
-function Layout({ points, say, children, wide }) {
+function Layout({ points, children, wide }) {
   return (
     <div className={`grid gap-10 ${wide ? '' : 'lg:grid-cols-12'}`}>
       <div className={wide ? '' : 'lg:col-span-4'}>
@@ -109,12 +109,6 @@ function Layout({ points, say, children, wide }) {
             <li key={k} className="border-l-2 border-plum pl-3 text-[0.98rem] leading-relaxed text-ink">{p}</li>
           ))}
         </ul>
-        {say && (
-          <details className="mt-6 border border-rule bg-panel px-4 py-3 text-sm">
-            <summary className="cursor-pointer font-semibold text-ink">What to say</summary>
-            <p className="mt-2 leading-relaxed text-ink/85">{say}</p>
-          </details>
-        )}
       </div>
       <div className={wide ? '' : 'lg:col-span-8'}>{children}</div>
     </div>
@@ -219,8 +213,7 @@ function Idea() {
         'Most placement studies use one university\'s records and only grades. They leave out family income, city and referrals.',
         'We wanted evidence from Pakistani students themselves.',
         'Main target: did the student get at least one job offer? Also: a job within 6 months, starting salary, months to first job.',
-      ]}
-      say="We started from our own experience. Everyone gives different advice about getting a job, so we decided to test it with data. Our main question is a yes or no: did the student get an offer. That makes it a classification problem. We also wanted to see if students with fewer resources can close the gap.">
+      ]}>
       <div className="grid gap-6 sm:grid-cols-2">
         {[
           ['Predict', 'Who is likely to get an offer, and which factors matter most.', 'Classification: 5 models against a baseline'],
@@ -250,8 +243,7 @@ function Collect({ st }) {
         'The first question screens people. 1st–3rd year students and graduates of 5+ years choose "Other" and the form ends.',
         'Attention-check question, required key questions, no names or emails.',
         `${c.real_total} real responses between ${c.first_real} and ${c.last_real}. Too few for the 1,000-row rule, so we added simulated respondents and labelled every row.`,
-      ]}
-      say="We designed the form ourselves and shared it with students and recent graduates. Many people who opened it were 1st to 3rd year students, so they were screened out. To reach the course minimum we augmented the data with simulated respondents, as we said in the proposal. Every row says Real or Simulated, so nothing is hidden.">
+      ]}>
       <div className="grid gap-8 md:grid-cols-2">
         <Panel title="Who answered (real responses)" note="'Other' respondents answered only the first page.">
           <ResponsiveContainer width="100%" height={220}>
@@ -308,8 +300,7 @@ function Clean({ st }) {
           `Missing values: CGPA was optional (${st.missing.cgpa} blank), income ${st.missing.hh_income_ord} "Prefer not to say". Filled with the median inside the model, plus a flag column so the model knows it was missing.`,
           'Ordered answers (income bands, projects) become numbers 0, 1, 2…; other categories are one-hot encoded; numbers are scaled.',
           'No leakage: all of this is fitted inside the training data only, and outcome questions are never inputs.',
-        ]}
-        say="Here is the cleaning in order. Most removed rows were the screened-out group. Then press 'Show another respondent' to show one real person's answers before and after preprocessing, so sir can see exactly what goes into the model.">
+        ]}>
         <Panel title="Rows left after each step">
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={funnel} margin={{ left: 0, right: 10 }}>
@@ -377,8 +368,7 @@ function Eda({ st }) {
           'Biggest differences: university standing, CGPA, technical skill, internships and referrals.',
           'Almost no difference: gender, province, university type.',
           'Tests are Holm-corrected so testing many factors does not create false findings.',
-        ]}
-        say="Let me pick a few factors. Look at CGPA: under 2.5 almost nobody got an offer, above 3.4 about three out of four did. Now gender: almost flat. The test under the chart tells us if the difference is real and how big it is.">
+        ]}>
         <div className="flex flex-wrap items-center gap-3">
           <select value={f} onChange={(x) => setF(x.target.value)} className="border border-ink px-2 py-1.5 text-sm">
             {FACTORS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -431,8 +421,7 @@ function Setup({ st }) {
         'Each model is tuned with 5-fold cross-validation on the training part only.',
         'Every model is compared with a baseline that always guesses "no offer". Beating 56% accuracy is the minimum.',
         'We report precision, recall, F1 and ROC-AUC, not only accuracy.',
-      ]}
-      say="Before training we fixed the rules of the game. The test set is locked away. All preprocessing happens inside the pipeline so nothing from the test set leaks in. We chose ROC-AUC as the main score because it does not depend on one cut-off.">
+      ]}>
       <div className="grid gap-6 sm:grid-cols-2">
         {[
           ['Logistic Regression', 'Adds up the effect of each factor. Gives odds ratios we can explain.', 'C (regularisation)'],
@@ -477,15 +466,17 @@ function Lab() {
   const [testSize, setTestSize] = useState(0.2)
   const [threshold, setThreshold] = useState(0.5)
   const [target, setTarget] = useState('got_offer')
+  const [student, setStudent] = useState(0)
   const [r, run, busy, e] = useLoad((b) => demo.train(b), [])
   const send = useMemo(() => {
     const p = { ...par }
     PARAMS[model].forEach((d) => { if (d.log) p[d.k] = 10 ** p[d.k] })
-    return { model, params: p, test_size: testSize, threshold, target }
-  }, [model, par, testSize, threshold, target])
-  useEffect(() => { run(send) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    return { model, params: p, test_size: testSize, threshold, target, student, cv: model !== 'Random Forest' }
+  }, [model, par, testSize, threshold, target, student])
+  useEffect(() => { const t = setTimeout(() => run(send), 450); return () => clearTimeout(t) }, [send, run])
   const pick = (m) => { setModel(m); setPar(defaults(m)) }
   return (
+    <div>
     <div className="grid gap-10 lg:grid-cols-12">
       <div className="space-y-5 lg:col-span-4">
         <div>
@@ -517,14 +508,11 @@ function Lab() {
           <Slider label="Decision threshold" value={threshold} min={0.2} max={0.8} step={0.05} onChange={setThreshold} fmt={(v) => v.toFixed(2)} />
         </div>
         <div className="flex items-center gap-3">
-          <button onClick={() => run(send)} disabled={busy} className="inline-flex items-center gap-2 bg-plum px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"><Play className="h-4 w-4" /> Train on the data</button>
+          <button onClick={() => run(send)} disabled={busy} className="inline-flex items-center gap-2 bg-plum px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"><Play className="h-4 w-4" /> Train again</button>
           <button onClick={() => { setPar(defaults(model)); setTestSize(0.2); setThreshold(0.5) }} className="inline-flex items-center gap-1 text-sm text-muted"><RotateCcw className="h-3.5 w-3.5" /> Tuned settings</button>
         </div>
         <Busy busy={busy} e={e} />
-        <details className="border border-rule bg-panel px-4 py-3 text-sm">
-          <summary className="cursor-pointer font-semibold text-ink">What to say</summary>
-          <p className="mt-2 leading-relaxed text-ink/85">This trains the model right now on our data. Watch: if I make the decision tree very deep, training looks good but test ROC-AUC drops, that is overfitting. If I lower the threshold, recall goes up and precision goes down, which is useful when we want to find every student who needs help.</p>
-        </details>
+        <p className="border-l-2 border-ochre pl-3 text-sm text-ink/85">Every change retrains the model on the survey data within a few seconds. Try a very deep decision tree (overfitting), or a lower threshold (more recall, less precision).</p>
       </div>
       <div className="lg:col-span-8">
         {r && (
@@ -566,12 +554,145 @@ function Lab() {
                 {r.importance ? <HBars data={r.importance} x="weight" y="feature" fmt={(v) => pct(v)} /> : <p className="text-sm text-muted">{r.model} has no built-in importance; it compares students directly.</p>}
               </Panel>
             </div>
+
+          </div>
+        )}
+      </div>
+    </div>
+      {r?.explain && <div className="mt-14"><Explain x={r.explain} model={r.model} next={() => setStudent((v) => v + 1)} /></div>}
+    </div>
+  )
+}
+const HOW = {
+  'Logistic Regression': 'Gives each factor a weight. It adds up the weights for a student and turns the total into a chance between 0 and 1. A positive weight raises the chance of an offer, a negative one lowers it.',
+  'Naive Bayes': 'Learns how each factor is spread out among students who got an offer and those who did not. For a new student it asks: which group do these answers look more like? It treats every factor as independent.',
+  KNN: 'Finds the k students in the training data whose answers are most similar, and lets them vote. The share of neighbours who got an offer is the predicted chance.',
+  'Decision Tree': 'Asks one yes/no question at a time, always the question that best separates offer from no offer. Each box shows how many students reach it and what share of them got an offer.',
+  'Random Forest': 'Builds many decision trees, each on a random sample of students and questions, and averages their votes. More trees make it steadier, up to a point.',
+}
+function Explain({ x, model, next }) {
+  return (
+    <div className="border-t-2 border-ink pt-4">
+      <h3 className="text-xl font-bold text-ink">How {model} decides</h3>
+      <p className="mt-1 max-w-3xl text-[0.98rem] leading-relaxed text-ink/85">{HOW[model]}</p>
+      <div className="mt-5">
+        {x.kind === 'lr' && (
+          <Panel title="The weights the model learned (top and bottom)" note="Odds ×: how many times the odds of an offer are multiplied for one standard deviation more (numbers) or for being in that group (categories). Changing C changes these live: a small C shrinks every weight toward zero.">
+            <ResponsiveContainer width="100%" height={Math.max(260, x.coefs.length * 26)}>
+              <BarChart data={x.coefs} layout="vertical" margin={{ left: 10, right: 50 }}>
+                <CartesianGrid horizontal={false} stroke={C.grid} />
+                <XAxis type="number" {...axisProps} />
+                <YAxis type="category" dataKey="term" width={290} {...axisProps} tick={{ fontSize: 11, fill: C.axis }} />
+                <ReferenceLine x={0} stroke="#1a1918" />
+                <Tooltip content={<TooltipBox fmt={(v, p) => `${v} (odds × ${p.payload.odds})`} />} />
+                <Bar dataKey="coef" name="Weight" label={{ position: 'right', fontSize: 11, fill: '#1a1918', formatter: (v) => `×${Math.exp(v).toFixed(2)}` }}>
+                  {x.coefs.map((c) => <Cell key={c.term} fill={c.coef >= 0 ? C.s1 : C.neg} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </Panel>
+        )}
+        {x.kind === 'nb' && (
+          <Panel title="What the model assumes about each group" note={`Bell curves the model fitted for students without an offer (ochre) and with an offer (plum). Where the plum curve is higher, that value points toward an offer. ${pct(x.prior_yes)} of training students got an offer (the prior).`}>
+            <div className="grid gap-6 sm:grid-cols-2">
+              {x.features.map((f) => (
+                <div key={f.feature}>
+                  <div className="text-sm font-semibold text-ink">{f.feature} <span className="font-normal text-muted">· average {f.mean_no} without vs {f.mean_yes} with an offer</span></div>
+                  <ResponsiveContainer width="100%" height={150}>
+                    <LineChart data={f.curve}><XAxis dataKey="x" type="number" domain={['dataMin', 'dataMax']} {...axisProps} tickFormatter={(v) => v.toFixed(1)} /><YAxis hide />
+                      <Line dataKey="no" name="No offer" stroke={C.s2} dot={false} strokeWidth={2} isAnimationActive={false} />
+                      <Line dataKey="yes" name="Offer" stroke={C.s1} dot={false} strokeWidth={2} isAnimationActive={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              ))}
+            </div>
+          </Panel>
+        )}
+        {x.kind === 'knn' && (
+          <div className="grid gap-8 md:grid-cols-5">
+            <div className="md:col-span-3">
+              <Panel title={`Test student ${x.student + 1} of ${x.n_test} and their ${x.k} nearest neighbours`} note="Students drawn in 2D (PCA of all 66 columns). Light dots: training students. Bold dots: the neighbours. Black square: the student being predicted. Plum = got an offer, ochre = did not.">
+                <ResponsiveContainer width="100%" height={300}>
+                  <ScatterChart>
+                    <CartesianGrid stroke={C.grid} />
+                    <XAxis dataKey="x" type="number" {...axisProps} /><YAxis dataKey="y" type="number" {...axisProps} width={35} />
+                    <ZAxis range={[16, 16]} />
+                    <Scatter data={x.points.filter((p) => p.o)} fill={C.s1} fillOpacity={0.15} isAnimationActive={false} />
+                    <Scatter data={x.points.filter((p) => !p.o)} fill={C.s2} fillOpacity={0.15} isAnimationActive={false} />
+                    <Scatter data={x.neighbours} isAnimationActive={false} shape={(p) => <circle cx={p.cx} cy={p.cy} r={5} fill={p.payload.o ? '#4a1f3d' : '#b7791f'} stroke="#fff" />} />
+                    <Scatter data={[x.me]} isAnimationActive={false} shape={(p) => <rect x={p.cx - 7} y={p.cy - 7} width={14} height={14} fill="#1a1918" stroke="#fff" strokeWidth={2} />} />
+                  </ScatterChart>
+                </ResponsiveContainer>
+              </Panel>
+            </div>
+            <div className="space-y-4 md:col-span-2">
+              <Panel title="The vote">
+                <div className="flex h-8 w-full">
+                  <div className="flex items-center justify-center bg-plum text-sm font-semibold text-white" style={{ width: `${(x.yes / x.k) * 100}%` }}>{x.yes} offer</div>
+                  <div className="flex items-center justify-center bg-ochre-soft text-sm font-semibold text-ink" style={{ width: `${(x.no / x.k) * 100}%` }}>{x.no} no</div>
+                </div>
+                <p className="mt-2 text-sm text-ink">Predicted chance <b>{pct(x.chance)}</b> (distance-weighted). Actually: <b>{x.actual ? 'got an offer' : 'no offer'}</b>.</p>
+              </Panel>
+              <Table head={['This student', '']} rows={Object.entries(x.profile).map(([k, v]) => [k, v ?? '–'])} />
+              <button onClick={next} className="inline-flex items-center gap-2 border border-ink px-3 py-1.5 text-sm font-semibold"><Shuffle className="h-4 w-4" /> Next student</button>
+            </div>
+          </div>
+        )}
+        {x.kind === 'tree' && (
+          <Panel title={`The tree (first 3 levels of ${x.depth}, ${x.leaves} leaves)`} note={`Each box: the question, how many training students reach it, and the share with an offer (darker = higher). Training accuracy ${pct(x.train_acc, 1)} vs test ${pct(x.test_acc, 1)}: a big gap means the tree memorised the training data (overfitting). Change the depth to see it.`}>
+            <div className="overflow-x-auto pb-2"><div className="mx-auto w-max"><TreeNode n={x.root} /></div></div>
+          </Panel>
+        )}
+        {x.kind === 'rf' && (
+          <div className="grid gap-8 md:grid-cols-5">
+            <div className="md:col-span-3">
+              <Panel title="Test ROC-AUC as trees are added" note="One tree alone is weak; averaging many makes the forest stronger until it levels off.">
+                <ResponsiveContainer width="100%" height={240}>
+                  <LineChart data={x.curve}><CartesianGrid stroke={C.grid} /><XAxis dataKey="trees" type="number" {...axisProps} /><YAxis domain={[0.6, 0.9]} {...axisProps} width={40} />
+                    <Tooltip content={<TooltipBox fmt={(v) => v.toFixed(3)} />} />
+                    <Line dataKey="auc" name="ROC-AUC" stroke={C.s1} strokeWidth={2} isAnimationActive={false} /></LineChart>
+                </ResponsiveContainer>
+              </Panel>
+            </div>
+            <div className="space-y-4 md:col-span-2">
+              <Panel title="One test student: how the trees voted">
+                <div className="flex h-8 w-full">
+                  <div className="flex items-center justify-center bg-plum text-sm font-semibold text-white" style={{ width: `${(x.votes_yes / x.votes) * 100}%` }}>{x.votes_yes}</div>
+                  <div className="flex items-center justify-center bg-ochre-soft text-sm font-semibold text-ink" style={{ width: `${(1 - x.votes_yes / x.votes) * 100}%` }}>{x.votes - x.votes_yes}</div>
+                </div>
+                <p className="mt-2 text-sm text-ink">{x.votes_yes} of {x.votes} trees say offer.</p>
+              </Panel>
+              <Table head={['Accuracy', '']} rows={[['Training data', pct(x.train_acc, 1)], ['Test data', pct(x.test_acc, 1)]]} />
+              <button onClick={next} className="inline-flex items-center gap-2 border border-ink px-3 py-1.5 text-sm font-semibold"><Shuffle className="h-4 w-4" /> Next student</button>
+            </div>
           </div>
         )}
       </div>
     </div>
   )
 }
+function TreeNode({ n }) {
+  const shade = `rgba(74,31,61,${0.12 + n.rate * 0.75})`
+  const box = (
+    <div className="w-[8.6rem] border border-ink px-1.5 py-1.5 text-center text-xs" style={{ background: shade, color: n.rate > 0.55 ? '#fff' : '#1a1918' }}>
+      {n.rule && <div className="font-semibold">{n.rule}</div>}
+      <div>{n.samples} students · {pct(n.rate)} offer</div>
+      {n.leaf && n.more && <div className="opacity-75">deeper levels hidden</div>}
+    </div>
+  )
+  if (n.leaf) return box
+  return (
+    <div className="flex flex-col items-center">
+      {box}
+      <div className="mt-2 flex gap-2">
+        <div className="flex flex-col items-center"><span className="mb-1 text-[11px] font-semibold text-muted">{n.left_label}</span><TreeNode n={n.left} /></div>
+        <div className="flex flex-col items-center"><span className="mb-1 text-[11px] font-semibold text-muted">{n.right_label}</span><TreeNode n={n.right} /></div>
+      </div>
+    </div>
+  )
+}
+
 function Confusion({ cm }) {
   const cells = [['No offer predicted, really no', cm[0][0], true], ['Offer predicted, really no', cm[0][1], false], ['No offer predicted, really offer', cm[1][0], false], ['Offer predicted, really offer', cm[1][1], true]]
   return (
@@ -607,8 +728,7 @@ function Compare() {
           'All beat the baseline clearly. Logistic Regression is best (ROC-AUC 0.86) and easiest to explain, so we chose it.',
           'Naive Bayes has the highest recall: best if the goal is to catch every student who needs help.',
           'Decision Tree is weakest but readable as if-then rules.',
-        ]}
-        say="This button re-trains all models live. The order matches our notebook. We picked Logistic Regression on cross-validation, not by peeking at the test set.">
+        ]}>
         <div className="flex items-center gap-3"><button onClick={() => run()} className="inline-flex items-center gap-2 border border-ink px-3 py-1.5 text-sm font-semibold"><Play className="h-4 w-4" /> Train all again</button><Busy busy={busy} e={e} /></div>
         {r && (
           <div className="mt-4">
@@ -634,8 +754,7 @@ function Compare() {
           rc ? `It got ${rc.correct} of ${rc.n} right (ROC-AUC ${rc.roc_auc}): no better than guessing.` : 'Loading…',
           rc ? `Real people reported offers more often (${pct(rc.real_offer_rate)}) than simulated ones (${pct(rc.sim_offer_rate)}).` : '',
           'So the patterns show the method works, but they need more real responses before anyone acts on them.',
-        ]}
-        say="We did not want to hide this. The simulated data teaches clear patterns, but our real respondents behave differently, for example final-year students with modest CGPAs who already had offers. This is our biggest limitation and our main next step.">
+        ]}>
         <Busy busy={busyRc} e={eRc} />
         {rc && (
           <div className="max-h-96 overflow-y-auto">
@@ -661,8 +780,7 @@ function Cluster() {
           'Choosing k: the elbow has no sharp bend, and silhouette is highest at k = 2. Gower clustering for mixed data agrees.',
           'k = 4 is shown for interpretation: it separates experience from income.',
           'Key finding: lower-income students with more experience reach about the same offer rate as higher-income students with less.',
-        ]}
-        say="Move the slider to change k and the model re-clusters live. At k = 2 the silhouette is highest, so that is the statistical choice. At k = 4 we see the story: experience matters more than income. Silhouette is low overall, so students form a continuum, these groups are summaries.">
+        ]}>
         <Slider label="Number of clusters (k)" value={k} min={2} max={8} step={1} onChange={setK} />
         <div className="mt-2"><Busy busy={busy} e={e} /></div>
         {r && (
@@ -732,8 +850,7 @@ function Rules() {
           'Support 5% (about 60 people) so no rule rests on a handful of rows; confidence 60%, well above the 44% base rate.',
           'Apriori and FP-Growth always find the same itemsets. FP-Growth scales better when there are more items.',
           'Short rules (2 traits) are easy to act on; longer rules reach 90% confidence but cover only 5–6% of students.',
-        ]}
-        say="Move the sliders and the rules are mined again live. At 5% support and 60% confidence the top short rule is CGPA 3.3 or more with 2 or more internships, which ends in an offer 80% of the time, 1.8 times the average. Lowering support gives many more rules but each covers few people.">
+        ]}>
         <div className="space-y-4">
           <Slider label="Minimum support" value={sup} min={0.02} max={0.2} step={0.01} onChange={setSup} fmt={(v) => pct(v)} />
           <Slider label="Minimum confidence" value={conf} min={0.4} max={0.9} step={0.05} onChange={setConf} fmt={(v) => pct(v)} />
@@ -778,8 +895,7 @@ function Fair() {
         'Recall is similar for women and men, but much lower for the lowest income band. The model could be unfair to poorer students.',
         'So the model must only be an early-warning aid, never used to decide who gets opportunities.',
         'Most rows are simulated, so the results carry the simulation\'s assumptions.',
-      ]}
-      say="Choose a group and the final model is checked on the test set for that group. Look at income: for students below 50,000 rupees the model finds only half of those who got offers. That is why we say clearly it should never be used to allocate opportunities.">
+      ]}>
       <div className="flex flex-wrap gap-2">
         {[['hh_income', 'Household income'], ['gender', 'Gender'], ['uni_type', 'University type'], ['first_gen', 'First in family'], ['city', 'City size'], ['province', 'Province']].map(([k, l]) => (
           <button key={k} onClick={() => setA(k)} className={`border px-3 py-1.5 text-sm ${a === k ? 'border-plum bg-plum text-white' : 'border-ink'}`}>{l}</button>

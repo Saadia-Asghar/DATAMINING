@@ -175,13 +175,90 @@ def train(body: dict):
     cv = None
     if body.get("cv", True):
         cv = r3(cross_val_score(build(name, params), X_tr, y_tr, cv=StratifiedKFold(5, shuffle=True, random_state=seed), scoring="roc_auc").mean())
+    explain = explain_model(name, est, X_tr, y_tr, X_te, y_te, int(body.get("student", 0)))
     fpr, tpr, _ = roc_curve(y_te, pr)
     idx = np.unique(np.linspace(0, len(fpr) - 1, min(60, len(fpr))).astype(int))
     return {"model": name, "params": params, "target": target, "train_size": len(y_tr), "test_size": len(y_te),
             "positive_rate": r3(y.mean()), "train_ms": round(ms), "cv_roc_auc": cv,
             "test": scores(y_te, p, pr), "baseline": scores(y_te, base.predict(X_te), base.predict_proba(X_te)[:, 1]),
             "confusion": confusion_matrix(y_te, p).tolist(),
-            "roc": [{"fpr": r3(fpr[i]), "tpr": r3(tpr[i])} for i in idx], "importance": importance(est)}
+            "roc": [{"fpr": r3(fpr[i]), "tpr": r3(tpr[i])} for i in idx], "importance": importance(est), "explain": explain}
+
+
+def nice(n):
+    n = n.split("__", 1)[1]
+    if n.startswith("missingindicator_"):
+        return QUESTION.get(n.replace("missingindicator_", ""), n) + " was missing"
+    if n in NUM:
+        return QUESTION.get(n, n)
+    c = next((c for c in CAT if n.startswith(c + "_")), None)
+    return f"{QUESTION.get(c, c)}: {n[len(c) + 1:]}" if c else n
+
+
+def explain_model(name, est, X_tr, y_tr, X_te, y_te, student):
+    pre, m = est.named_steps["pre"], est.named_steps["m"]
+    names = list(pre.get_feature_names_out())
+    if name == "Logistic Regression":
+        w = pd.Series(m.coef_[0], index=[nice(n) for n in names])
+        top = pd.concat([w.sort_values().head(6), w.sort_values().tail(8)])
+        return {"kind": "lr", "intercept": r3(m.intercept_[0]),
+                "coefs": [{"term": k, "coef": r3(v), "odds": r3(np.exp(v))} for k, v in top.sort_values(ascending=False).items()]}
+    if name == "Naive Bayes":
+        out = []
+        for f in ["cgpa", "internships", "tech_skill", "english"]:
+            j = names.index("num__" + f); mu, var = m.theta_[:, j], m.var_[:, j]
+            grid = np.linspace(-3, 3, 61)
+            pdf = [np.exp(-(grid - mu[c]) ** 2 / (2 * var[c])) / np.sqrt(2 * np.pi * var[c]) for c in (0, 1)]
+            raw = X_tr[f].dropna(); sc = pre.named_transformers_["num"].named_steps["sc"]
+            k = NUM.index(f) if f in NUM else 0
+            mean_, scale_ = sc.mean_[k], sc.scale_[k]
+            out.append({"feature": QUESTION.get(f, f), "mean_no": r3(mu[0] * scale_ + mean_), "mean_yes": r3(mu[1] * scale_ + mean_),
+                        "curve": [{"x": r3(g * scale_ + mean_), "no": r3(a), "yes": r3(b)} for g, a, b in zip(grid, pdf[0], pdf[1])]})
+        return {"kind": "nb", "prior_yes": r3(m.class_prior_[1]), "features": out}
+    if name == "KNN":
+        Xt, Xs = pre.transform(X_tr), pre.transform(X_te)
+        s = student % len(Xs)
+        dist, idx = m.kneighbors(Xs[[s]], n_neighbors=m.n_neighbors)
+        ytr = y_tr.values; nb = ytr[idx[0]]
+        pca = PCA(2, random_state=SEED).fit(Xt); P = pca.transform(Xt); q = pca.transform(Xs[[s]])[0]
+        rng = np.random.default_rng(SEED); pick = rng.choice(len(Xt), 350, replace=False)
+        near = set(idx[0].tolist())
+        row = X_te.iloc[s]
+        return {"kind": "knn", "student": s, "n_test": len(Xs), "k": int(m.n_neighbors), "yes": int(nb.sum()), "no": int(len(nb) - nb.sum()),
+                "chance": r3(m.predict_proba(Xs[[s]])[0, 1]), "actual": int(y_te.iloc[s]),
+                "profile": {"CGPA": r3(row.cgpa), "Internships": int(row.internships), "University": row.standing, "Field": row.field, "Technical skill": int(row.tech_skill)},
+                "points": [{"x": r3(P[i, 0]), "y": r3(P[i, 1]), "o": int(ytr[i])} for i in pick if i not in near],
+                "neighbours": [{"x": r3(P[i, 0]), "y": r3(P[i, 1]), "o": int(ytr[i])} for i in idx[0]],
+                "me": {"x": r3(q[0]), "y": r3(q[1])}}
+    if name == "Decision Tree":
+        t = m.tree_
+        def node(i, depth):
+            yes = t.value[i][0]; tot = yes.sum(); rate = yes[1] / tot if tot else 0
+            n = {"samples": int(t.n_node_samples[i]), "rate": r3(rate)}
+            if t.children_left[i] == -1 or depth >= 3:  # three levels of questions
+                n["leaf"] = True; n["more"] = bool(t.children_left[i] != -1)
+                return n
+            f = nice(names[t.feature[i]]); th = t.threshold[i]
+            raw_n = names[t.feature[i]].split("__", 1)[1]
+            if raw_n in NUM:
+                n["rule"], n["left_label"], n["right_label"] = f"{f} ≤ {th:.2f}?", "yes", "no"
+            else:
+                n["rule"], n["left_label"], n["right_label"] = f"{f}?", "no", "yes"
+            n["left"], n["right"] = node(t.children_left[i], depth + 1), node(t.children_right[i], depth + 1)
+            return n
+        tr_acc = accuracy_score(y_tr, est.predict(X_tr)); te_acc = accuracy_score(y_te, est.predict(X_te))
+        return {"kind": "tree", "root": node(0, 0), "depth": int(m.get_depth()), "leaves": int(m.get_n_leaves()),
+                "train_acc": r3(tr_acc), "test_acc": r3(te_acc)}
+    if name == "Random Forest":
+        Xs = pre.transform(X_te)
+        probs = np.array([t.predict_proba(Xs)[:, 1] for t in m.estimators_])
+        n = len(probs); steps = sorted(set([1, 2, 3, 5, 10, 20, 30, 50, 75, 100, 150, 200, 250, 300, n]) & set(range(1, n + 1)))
+        curve = [{"trees": k, "auc": r3(roc_auc_score(y_te, probs[:k].mean(0)))} for k in steps]
+        Xs0 = Xs[[student % len(Xs)]]
+        votes = np.array([t.predict(Xs0)[0] for t in m.estimators_])
+        tr_acc = accuracy_score(y_tr, est.predict(X_tr)); te_acc = accuracy_score(y_te, est.predict(X_te))
+        return {"kind": "rf", "curve": curve, "votes_yes": int(votes.sum()), "votes": len(votes), "train_acc": r3(tr_acc), "test_acc": r3(te_acc)}
+    return None
 
 
 TUNED = {"Logistic Regression": {"C": 0.1}, "Naive Bayes": {"log_var_smoothing": -1}, "KNN": {"n_neighbors": 51, "weights": "distance"},
