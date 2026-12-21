@@ -6,6 +6,7 @@ import {
 } from 'recharts'
 import { demo } from '../lib/demoApi'
 import { WHY, FEATURE_WHY, EXPECT, QA } from './demoWhy'
+import { StepMap, ProjectMap, IdeaMap, PipelineMap, FeatureMap, ChainMap } from './demoMaps'
 import { pct } from '../lib/format'
 import { Spinner } from '../components/ui'
 import { C, axisProps, TooltipBox } from '../components/chartTheme'
@@ -30,6 +31,8 @@ const SLIDES = [
   { id: 'rules', who: 'A', title: 'Association rules', part: '7 · Pattern mining' },
   { id: 'fair', who: 'A', title: 'Fairness and ethics', part: '8 · Ethics' },
   { id: 'expect', who: 'ALL', title: 'What we expected, and what we found', part: '' },
+  { id: 'chain', who: 'ALL', title: 'From results to conclusions', part: '' },
+  { id: 'conclude', who: 'ALL', title: 'What we can and cannot say', part: '' },
   { id: 'recs', who: 'ALL', title: 'What we recommend', part: '9 · Recommendations' },
   { id: 'qa', who: 'ALL', title: 'Questions we expect', part: '' },
   { id: 'end', who: 'ALL', title: 'Try it yourself', part: 'End' },
@@ -78,6 +81,7 @@ export default function Demo() {
 
       <section className="mx-auto w-full max-w-7xl flex-1 px-5 pb-16 pt-10 sm:px-8">
         <h1 className=" text-3xl font-extrabold tracking-[-0.025em] text-ink sm:text-4xl">{s.title}</h1>
+        <StepMap id={s.id} />
         <div className="mt-8">
           {err ? <p className="text-brick">The demo server did not answer: {err}</p>
             : !st ? <div className="flex items-center gap-3 text-muted"><Spinner /> Loading the data…</div>
@@ -97,7 +101,7 @@ export default function Demo() {
 
 function Slide({ id, st }) {
   const map = { title: Title, idea: Idea, collect: Collect, clean: Clean, eda: Eda, setup: Setup, lab: Lab, compare: Compare,
-    cluster: Cluster, rules: Rules, fair: Fair, recs: Recs, end: End, expect: Expect, qa: Qa }
+    cluster: Cluster, rules: Rules, fair: Fair, recs: Recs, end: End, expect: Expect, qa: Qa, chain: Chain, conclude: Conclude }
   const S = map[id]
   return <><S st={st} />{WHY[id] && <Why rows={WHY[id]} />}</>
 }
@@ -236,6 +240,7 @@ function HBars({ data, x = 'rate', y = 'group', fmt = pct, height, color = C.s1,
 /* ---------- slides ---------- */
 function Title({ st }) {
   return (
+    <div>
     <div className="grid gap-10 lg:grid-cols-12">
       <div className="lg:col-span-7">
         <p className="max-w-2xl font-serif text-xl leading-relaxed text-ink">
@@ -259,32 +264,27 @@ function Title({ st }) {
         </Panel>
       </div>
     </div>
+      <div className="mt-12 border-t border-ink pt-4">
+        <h3 className="text-base font-bold text-ink">The project on one page</h3>
+        <p className="mt-1 text-sm text-muted">Every branch is one part of the presentation, in the order we present it.</p>
+        <div className="mt-4"><ProjectMap /></div>
+      </div>
+    </div>
   )
 }
 
 function Idea() {
   return (
-    <Layout
+    <Layout wide
       points={[
         'Students hear conflicting advice: CGPA, a top university, internships, or knowing the right people.',
         'Most placement studies use one university\'s records and only grades. They leave out family income, city and referrals.',
         'We wanted evidence from Pakistani students themselves.',
         'Main target: did the student get at least one job offer? Also: a job within 6 months, starting salary, months to first job.',
       ]}>
-      <div className="grid gap-6 sm:grid-cols-2">
-        {[
-          ['Predict', 'Who is likely to get an offer, and which factors matter most.', 'Classification: 5 models against a baseline'],
-          ['Segment', 'What types of students exist, by experience and background.', 'Clustering: K-Means'],
-          ['Find patterns', 'Which combinations of traits usually come with an offer.', 'Association rules: Apriori, FP-Growth'],
-          ['Recommend', 'What universities, students and NGOs should do.', 'Each recommendation tied to a result'],
-        ].map(([t, d, m]) => (
-          <div key={t} className="border-t border-ink pt-3">
-            <div className="text-lg font-bold text-ink">{t}</div>
-            <p className="mt-1 text-sm text-ink/85">{d}</p>
-            <p className="mt-2 text-xs font-semibold text-plum">{m}</p>
-          </div>
-        ))}
-      </div>
+      <Panel title="How the question breaks down, and the method for each part">
+        <IdeaMap />
+      </Panel>
     </Layout>
   )
 }
@@ -351,6 +351,9 @@ function Clean({ st }) {
   const funnel = [{ step: 'In the file', left: st.cleaning.start }, ...st.cleaning.steps.map((s, k) => ({ step: `After: ${short[k]}`, left: s.left }))]
   return (
     <div className="space-y-10">
+      <Panel title="From the survey file to the model" note="The test set is separated before anything is fitted, so it never influences preprocessing or training.">
+        <PipelineMap st={st} />
+      </Panel>
       <Layout
         points={[
           'Every cleaning rule is written down with its reason, and we count how many rows each one removed.',
@@ -360,7 +363,7 @@ function Clean({ st }) {
         ]}>
         <Panel title="Rows left after each step">
           <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={funnel} margin={{ left: 0, right: 10 }}>
+            <BarChart data={funnel} margin={{ left: 0, right: 10, top: 20 }}>
               <CartesianGrid vertical={false} stroke={C.grid} />
               <XAxis dataKey="step" {...axisProps} interval={0} tick={{ fontSize: 11, fill: C.axis }} />
               <YAxis {...axisProps} />
@@ -476,6 +479,18 @@ function Eda({ st }) {
 
 function Setup({ st }) {
   return (
+    <div className="space-y-12">
+    <div>
+      <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">
+        <Big value="34" label="questions in the survey" />
+        <Big value="28" label="used as model inputs" />
+        <Big value="66" label="columns after encoding" />
+        <Big value="1" label="main target: got an offer" />
+      </div>
+      <Panel title="What goes in, and what comes out">
+        <FeatureMap />
+      </Panel>
+    </div>
     <Layout
       points={[
         `Target: got at least one offer (yes/no), so this is classification. ${pct(st.offer_rate)} said yes, so classes are fairly balanced.`,
@@ -513,6 +528,7 @@ function Setup({ st }) {
         ]} />
       </Panel>
     </Layout>
+    </div>
   )
 }
 
@@ -995,6 +1011,53 @@ function Fair() {
         </div>
       )}
     </Layout>
+  )
+}
+
+function Chain() {
+  return (
+    <div>
+      <p className="max-w-3xl text-lg leading-relaxed text-ink">Each conclusion comes from a specific result, and each recommendation comes from a conclusion. Read every row from left to right.</p>
+      <div className="mt-6"><ChainMap /></div>
+    </div>
+  )
+}
+
+function Conclude({ st }) {
+  const can = [
+    ['University standing, CGPA, internships, technical skill and referrals go with getting an offer.', 'Holm-corrected tests and odds ratios (slide 5)'],
+    ['Family income matters mostly through experience: experienced lower-income students do about as well as less experienced higher-income students.', 'Odds ratio 1.04 for income; clusters 45% vs 42% (slides 5 and 9)'],
+    ['A model can rank students by their chance of an offer much better than guessing.', 'ROC-AUC 0.86 vs 0.50 on unseen students (slide 8)'],
+    ['Certain combinations of traits make an offer far more likely.', 'CGPA 3.3+ and 2+ internships: 80%, lift 1.82 (slide 10)'],
+  ]
+  const cannot = [
+    ['That these factors cause job offers.', 'A survey shows links, not cause and effect.'],
+    ['That the results hold for all Pakistani graduates.', `${st.real} complete real responses; the rest are simulated.`],
+    ['That the model should decide anything for an individual.', 'It misses half of the successful students in the lowest income band.'],
+    ['How long a job search will take.', 'No model beat the median for months to first job.'],
+  ]
+  return (
+    <div className="space-y-10">
+      <div className="border-l-4 border-plum bg-panel px-5 py-4">
+        <div className="text-sm font-semibold text-muted">Our answer to the project question</div>
+        <p className="mt-1 max-w-4xl font-serif text-xl leading-relaxed text-ink">In our data, a first job offer goes with university standing, grades, internships, skills and referrals. Family income matters, but mainly because it changes how much experience students get, so students with fewer resources can close much of the gap by building experience.</p>
+      </div>
+      <div className="grid gap-10 md:grid-cols-2">
+        <Panel title="What we can say">
+          <Table head={['Statement', 'Based on']} rows={can} />
+        </Panel>
+        <Panel title="What we cannot say">
+          <Table head={['Statement', 'Because']} rows={cannot} />
+        </Panel>
+      </div>
+      <Panel title="What would make the results stronger">
+        <Table head={['Next step', 'Why']} rows={[
+          ['Collect 300 or more real responses from several universities', 'So the models can be trained on real data only'],
+          ['Retrain and compare with today\'s results', 'To see which simulated patterns hold'],
+          ['Follow the same students for a year after graduation', 'To measure time to first job properly'],
+        ]} />
+      </Panel>
+    </div>
   )
 }
 
