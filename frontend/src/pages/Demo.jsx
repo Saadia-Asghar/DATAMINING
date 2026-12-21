@@ -5,6 +5,7 @@ import {
   Tooltip, XAxis, YAxis, ZAxis,
 } from 'recharts'
 import { demo } from '../lib/demoApi'
+import { WHY, FEATURE_WHY, EXPECT, QA } from './demoWhy'
 import { pct } from '../lib/format'
 import { Spinner } from '../components/ui'
 import { C, axisProps, TooltipBox } from '../components/chartTheme'
@@ -28,7 +29,9 @@ const SLIDES = [
   { id: 'cluster', who: 'A', title: 'Clustering students into groups', part: '6 · Clustering' },
   { id: 'rules', who: 'A', title: 'Association rules', part: '7 · Pattern mining' },
   { id: 'fair', who: 'A', title: 'Fairness and ethics', part: '8 · Ethics' },
+  { id: 'expect', who: 'ALL', title: 'What we expected, and what we found', part: '' },
   { id: 'recs', who: 'ALL', title: 'What we recommend', part: '9 · Recommendations' },
+  { id: 'qa', who: 'ALL', title: 'Questions we expect', part: '' },
   { id: 'end', who: 'ALL', title: 'Try it yourself', part: 'End' },
 ]
 const VAR = { cgpa: 'CGPA', tech_skill: 'Technical skill', standing: 'University standing', internships: 'Internships', n_ref_sources: 'Referral sources', certs_ord: 'Certifications', projects_ord: 'Projects', english: 'English', hh_income_ord: 'Household income', parent_edu_ord: 'Parent education', field: 'Field of study', first_gen: 'First in family', career_services: 'Career services', pre_uni: 'Pre-university route', city: 'City size', paid_work: 'Paid work', province: 'Province', gender: 'Gender', uni_type: 'University type', 'cgpa ~ field': 'CGPA across fields' }
@@ -94,9 +97,9 @@ export default function Demo() {
 
 function Slide({ id, st }) {
   const map = { title: Title, idea: Idea, collect: Collect, clean: Clean, eda: Eda, setup: Setup, lab: Lab, compare: Compare,
-    cluster: Cluster, rules: Rules, fair: Fair, recs: Recs, end: End }
+    cluster: Cluster, rules: Rules, fair: Fair, recs: Recs, end: End, expect: Expect, qa: Qa }
   const S = map[id]
-  return <S st={st} />
+  return <><S st={st} />{WHY[id] && <Why rows={WHY[id]} />}</>
 }
 
 /* ---------- building blocks ---------- */
@@ -111,6 +114,57 @@ function Layout({ points, children, wide }) {
         </div>
       </div>
       <div className={wide ? '' : 'lg:col-span-8'}>{children}</div>
+    </div>
+  )
+}
+function Why({ rows }) {
+  return (
+    <div className="mt-14 border-t-2 border-ink pt-4">
+      <h2 className="text-xl font-bold text-ink">Why we did it this way</h2>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-ink text-xs text-muted"><th className="w-[24%] py-2 pr-4 font-semibold">What we did</th><th className="w-[40%] py-2 pr-4 font-semibold">Why</th><th className="py-2 font-semibold">Why not the alternative</th></tr></thead>
+          <tbody>{rows.map(([a, b, c]) => (
+            <tr key={a} className="border-b border-rule align-top"><td className="py-2 pr-4 font-semibold text-ink">{a}</td><td className="py-2 pr-4 text-ink">{b}</td><td className="py-2 text-muted">{c}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+function Expect() {
+  const tone = { Yes: 'bg-plum text-white', Partly: 'bg-ochre-soft text-ink', No: 'border border-ink text-ink' }
+  return (
+    <div>
+      <p className="max-w-3xl text-lg leading-relaxed text-ink">These were our assumptions at the start of the project, based on the advice students usually hear. This is how each one turned out in the data.</p>
+      <div className="mt-6 divide-y divide-rule border-y border-ink">
+        {EXPECT.map(([a, f, v]) => (
+          <div key={a} className="grid gap-2 py-4 md:grid-cols-12">
+            <div className="font-semibold text-ink md:col-span-4">{a}</div>
+            <div className="md:col-span-2"><span className={`inline-block whitespace-nowrap px-2 py-0.5 text-xs font-bold ${tone[v]}`}>{v === 'Yes' ? 'Confirmed' : v === 'Partly' ? 'Partly' : 'Not confirmed'}</span></div>
+            <div className="text-ink/85 md:col-span-6">{f}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+function Qa() {
+  const [who, setWho] = useState('Saadia')
+  return (
+    <div>
+      <p className="max-w-3xl text-lg leading-relaxed text-ink">Questions an examiner is likely to ask each of us, with short answers. Click a question to show the answer.</p>
+      <div className="mt-5 flex gap-2">
+        {['Saadia', 'Zakarya', 'Ali'].map((w) => <button key={w} onClick={() => setWho(w)} className={`border px-3 py-1.5 text-sm ${who === w ? 'border-plum bg-plum text-white' : 'border-ink'}`}>{w}</button>)}
+      </div>
+      <div className="mt-6 divide-y divide-rule border-y border-ink">
+        {QA.filter((q) => q[0] === who).map(([, q, a]) => (
+          <details key={q} className="py-3">
+            <summary className="cursor-pointer text-[1.02rem] font-semibold text-ink">{q}</summary>
+            <p className="mt-2 max-w-3xl leading-relaxed text-ink/85">{a}</p>
+          </details>
+        ))}
+      </div>
     </div>
   )
 }
@@ -447,13 +501,7 @@ function Setup({ st }) {
         ))}
       </div>
       <Panel title="The 28 inputs every model uses" note="Laptop and the attention check were dropped: after cleaning everyone gave the same answer. Outcome questions are never inputs, so the model cannot cheat.">
-        <Table head={['Group', 'Inputs']} rows={[
-          ['Studies', 'Career stage, field, degree, CGPA (+ missing flag), university type, university standing, pre-university route, months since graduation, age'],
-          ['Experience', 'Internships, projects, certifications, paid work, technical skill, English'],
-          ['Background', 'Gender, household income (+ missing flag), parent education (+ missing flag), first in family, older sibling at university, where they lived, province, city size'],
-          ['Network', 'Family, friend and alumni referrals, number of referral sources, career services'],
-          ['Targets, never inputs', 'Job offers, interview calls, job status, months to first job, salary, how they found the job'],
-        ]} />
+        <Table head={['Group', 'Inputs', 'Why we included it']} rows={FEATURE_WHY} />
       </Panel>
       <Panel title="Metrics in one line each">
         <Table head={['Metric', 'Meaning']} rows={[
