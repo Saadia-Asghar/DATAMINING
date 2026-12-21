@@ -1,0 +1,424 @@
+{
+ "collection": {
+  "questions": 34,
+  "rows_total": 1512,
+  "real_total": 55,
+  "simulated_total": 1457,
+  "real_other": 33,
+  "real_in_scope": 22,
+  "real_by_stage": {
+   "Other (1st–3rd year student, or graduated more than 5 years ago)": 33,
+   "Final-year student": 12,
+   "Graduated within the last 2 years": 7,
+   "Graduated 2–5 years ago": 3
+  },
+  "first_real": "2026-12-11",
+  "last_real": "2026-12-20"
+ },
+ "cleaning": {
+  "start": 1512,
+  "steps": [
+   {
+    "step": "Remove the screened-out 'Other' group",
+    "removed": 326,
+    "left": 1186,
+    "why": "1st–3rd year students and graduates of 5+ years. The form ends for them after page 1, so they have no other answers."
+   },
+   {
+    "step": "Remove exact duplicate answers",
+    "removed": 0,
+    "left": 1186,
+    "why": "A repeated submission would count one person twice."
+   },
+   {
+    "step": "Remove failed attention checks",
+    "removed": 0,
+    "left": 1186,
+    "why": "The check question has one correct answer; a wrong one means the person was not reading."
+   },
+   {
+    "step": "Remove rows that break consistency rules",
+    "removed": 3,
+    "left": 1183,
+    "why": "Age at graduation outside 19–32, 'first in family' with a graduate parent, or salary given without having worked."
+   }
+  ]
+ },
+ "missing": {
+  "cgpa": 96,
+  "hh_income_ord": 237,
+  "parent_edu_ord": 73
+ },
+ "iqr": [
+  {
+   "variable": "age",
+   "q1": 22.0,
+   "q3": 25.0,
+   "low": 17.5,
+   "high": 29.5,
+   "outliers": 1,
+   "min": 20.0,
+   "max": 30.0
+  },
+  {
+   "variable": "cgpa",
+   "q1": 2.82,
+   "q3": 3.36,
+   "low": 2.01,
+   "high": 4.17,
+   "outliers": 4,
+   "min": 2.0,
+   "max": 4.0
+  },
+  {
+   "variable": "internships",
+   "q1": 1.0,
+   "q3": 3.0,
+   "low": -2.0,
+   "high": 6.0,
+   "outliers": 12,
+   "min": 0.0,
+   "max": 7.0
+  },
+  {
+   "variable": "months_since_grad",
+   "q1": -4.6,
+   "q3": 22.5,
+   "low": -45.25,
+   "high": 63.15,
+   "outliers": 0,
+   "min": -12.4,
+   "max": 59.5
+  },
+  {
+   "variable": "months_to_job",
+   "q1": 0.0,
+   "q3": 3.0,
+   "low": -4.5,
+   "high": 7.5,
+   "outliers": 18,
+   "min": 0.0,
+   "max": 18.0
+  }
+ ],
+ "tests": [
+  {
+   "test": "Mann-Whitney",
+   "variable": "cgpa",
+   "effect": "rank-biserial r",
+   "size": 0.489,
+   "p_holm": 2.5e-42,
+   "significant": true
+  },
+  {
+   "test": "Mann-Whitney",
+   "variable": "tech_skill",
+   "effect": "rank-biserial r",
+   "size": 0.379,
+   "p_holm": 7.7e-31,
+   "significant": true
+  },
+  {
+   "test": "Chi-square",
+   "variable": "standing",
+   "effect": "Cramér's V",
+   "size": 0.377,
+   "p_holm": 6.7e-35,
+   "significant": true
+  },
+  {
+   "test": "Mann-Whitney",
+   "variable": "internships",
+   "effect": "rank-biserial r",
+   "size": 0.326,
+   "p_holm": 1e-21,
+   "significant": true
+  },
+  {
+   "test": "Mann-Whitney",
+   "variable": "n_ref_sources",
+   "effect": "rank-biserial r",
+   "size": 0.288,
+   "p_holm": 6.6e-19,
+   "significant": true
+  },
+  {
+   "test": "Mann-Whitney",
+   "variable": "certs_ord",
+   "effect": "rank-biserial r",
+   "size": 0.271,
+   "p_holm": 3.1e-17,
+   "significant": true
+  },
+  {
+   "test": "Mann-Whitney",
+   "variable": "projects_ord",
+   "effect": "rank-biserial r",
+   "size": 0.248,
+   "p_holm": 3.4e-14,
+   "significant": true
+  },
+  {
+   "test": "Mann-Whitney",
+   "variable": "english",
+   "effect": "rank-biserial r",
+   "size": 0.217,
+   "p_holm": 9.8e-11,
+   "significant": true
+  },
+  {
+   "test": "Mann-Whitney",
+   "variable": "hh_income_ord",
+   "effect": "rank-biserial r",
+   "size": 0.213,
+   "p_holm": 5.4e-08,
+   "significant": true
+  },
+  {
+   "test": "Chi-square",
+   "variable": "field",
+   "effect": "Cramér's V",
+   "size": 0.192,
+   "p_holm": 8.7e-07,
+   "significant": true
+  },
+  {
+   "test": "Mann-Whitney",
+   "variable": "parent_edu_ord",
+   "effect": "rank-biserial r",
+   "size": 0.19,
+   "p_holm": 5.3e-08,
+   "significant": true
+  },
+  {
+   "test": "Chi-square",
+   "variable": "first_gen",
+   "effect": "Cramér's V",
+   "size": 0.158,
+   "p_holm": 5.7e-07,
+   "significant": true
+  },
+  {
+   "test": "Chi-square",
+   "variable": "career_services",
+   "effect": "Cramér's V",
+   "size": 0.108,
+   "p_holm": 0.0078,
+   "significant": true
+  },
+  {
+   "test": "Chi-square",
+   "variable": "pre_uni",
+   "effect": "Cramér's V",
+   "size": 0.087,
+   "p_holm": 0.36,
+   "significant": false
+  },
+  {
+   "test": "Chi-square",
+   "variable": "city",
+   "effect": "Cramér's V",
+   "size": 0.062,
+   "p_holm": 0.24,
+   "significant": false
+  },
+  {
+   "test": "Chi-square",
+   "variable": "paid_work",
+   "effect": "Cramér's V",
+   "size": 0.054,
+   "p_holm": 1.0,
+   "significant": false
+  },
+  {
+   "test": "Chi-square",
+   "variable": "province",
+   "effect": "Cramér's V",
+   "size": 0.052,
+   "p_holm": 1.0,
+   "significant": false
+  },
+  {
+   "test": "Chi-square",
+   "variable": "gender",
+   "effect": "Cramér's V",
+   "size": 0.029,
+   "p_holm": 1.0,
+   "significant": false
+  },
+  {
+   "test": "Chi-square",
+   "variable": "uni_type",
+   "effect": "Cramér's V",
+   "size": 0.022,
+   "p_holm": 1.0,
+   "significant": false
+  },
+  {
+   "test": "Kruskal-Wallis",
+   "variable": "cgpa ~ field",
+   "effect": "epsilon²",
+   "size": -0.003,
+   "p_holm": 1.0,
+   "significant": false
+  }
+ ],
+ "odds_ratios": [
+  {
+   "term": "standing_Top 10 in Pakistan",
+   "or": 5.66,
+   "lo": 3.57,
+   "hi": 8.98,
+   "p": 1.8e-13
+  },
+  {
+   "term": "standing_Well-known (top 11–30)",
+   "or": 2.52,
+   "lo": 1.64,
+   "hi": 3.85,
+   "p": 2.2e-05
+  },
+  {
+   "term": "months_since_grad",
+   "or": 2.05,
+   "lo": 1.74,
+   "hi": 2.41,
+   "p": 2.8e-18
+  },
+  {
+   "term": "cgpa",
+   "or": 2.04,
+   "lo": 1.65,
+   "hi": 2.51,
+   "p": 2.2e-11
+  },
+  {
+   "term": "uni_type_Semi-government / military-affiliated",
+   "or": 2.0,
+   "lo": 1.26,
+   "hi": 3.18,
+   "p": 0.0032
+  },
+  {
+   "term": "standing_Not sure",
+   "or": 1.88,
+   "lo": 0.98,
+   "hi": 3.62,
+   "p": 0.059
+  },
+  {
+   "term": "internships",
+   "or": 1.75,
+   "lo": 1.46,
+   "hi": 2.11,
+   "p": 2.5e-09
+  },
+  {
+   "term": "n_ref_sources",
+   "or": 1.65,
+   "lo": 1.41,
+   "hi": 1.94,
+   "p": 1e-09
+  },
+  {
+   "term": "uni_type_Public",
+   "or": 1.53,
+   "lo": 1.08,
+   "hi": 2.15,
+   "p": 0.015
+  },
+  {
+   "term": "gender_Prefer not to say",
+   "or": 1.48,
+   "lo": 0.71,
+   "hi": 3.1,
+   "p": 0.3
+  },
+  {
+   "term": "english",
+   "or": 1.37,
+   "lo": 1.15,
+   "hi": 1.64,
+   "p": 0.00036
+  },
+  {
+   "term": "field_Computer Science / IT / Data Science",
+   "or": 1.23,
+   "lo": 0.78,
+   "hi": 1.94,
+   "p": 0.38
+  },
+  {
+   "term": "field_Medicine / Health Sciences",
+   "or": 1.19,
+   "lo": 0.62,
+   "hi": 2.31,
+   "p": 0.6
+  },
+  {
+   "term": "tech_skill",
+   "or": 1.13,
+   "lo": 0.93,
+   "hi": 1.38,
+   "p": 0.23
+  },
+  {
+   "term": "projects_ord",
+   "or": 1.09,
+   "lo": 0.9,
+   "hi": 1.31,
+   "p": 0.37
+  },
+  {
+   "term": "income_ord (1 band)",
+   "or": 1.04,
+   "lo": 0.86,
+   "hi": 1.26,
+   "p": 0.68
+  },
+  {
+   "term": "certs_ord",
+   "or": 1.03,
+   "lo": 0.86,
+   "hi": 1.24,
+   "p": 0.76
+  },
+  {
+   "term": "gender_Male",
+   "or": 0.93,
+   "lo": 0.68,
+   "hi": 1.28,
+   "p": 0.67
+  },
+  {
+   "term": "field_Engineering",
+   "or": 0.66,
+   "lo": 0.39,
+   "hi": 1.12,
+   "p": 0.13
+  },
+  {
+   "term": "field_Natural Sciences",
+   "or": 0.35,
+   "lo": 0.16,
+   "hi": 0.75,
+   "p": 0.0071
+  },
+  {
+   "term": "field_Social Sciences / Humanities / Arts",
+   "or": 0.27,
+   "lo": 0.13,
+   "hi": 0.54,
+   "p": 0.00026
+  },
+  {
+   "term": "field_Other",
+   "or": 0.26,
+   "lo": 0.11,
+   "hi": 0.59,
+   "p": 0.0015
+  }
+ ],
+ "pseudo_r2": 0.353,
+ "n": 1183
+}

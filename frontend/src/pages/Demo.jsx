@@ -1,0 +1,846 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ChevronLeft, ChevronRight, Play, RotateCcw, Shuffle } from 'lucide-react'
+import {
+  Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart,
+  Tooltip, XAxis, YAxis, ZAxis,
+} from 'recharts'
+import { demo } from '../lib/demoApi'
+import { pct } from '../lib/format'
+import { Spinner } from '../components/ui'
+import { C, axisProps, TooltipBox } from '../components/chartTheme'
+
+// The presentation: one slide per step of the project, each with what to say and a live demo on the survey data.
+const PEOPLE = {
+  S: 'Saadia Asghar',
+  Z: 'Zakarya Ahmad',
+  A: 'Ali Abbas Rehmani',
+  ALL: 'All three',
+}
+const SLIDES = [
+  { id: 'title', who: 'S', title: 'What Decides Career Success?', part: 'Start' },
+  { id: 'idea', who: 'S', title: 'Our idea and the question', part: '1 · Problem' },
+  { id: 'collect', who: 'S', title: 'How we collected the data', part: '2 · Data' },
+  { id: 'clean', who: 'S', title: 'Preprocessing, step by step', part: '3 · Preprocessing' },
+  { id: 'eda', who: 'S', title: 'Exploring the data', part: '4 · EDA' },
+  { id: 'setup', who: 'Z', title: 'How we set up prediction', part: '5 · Prediction' },
+  { id: 'lab', who: 'Z', title: 'Live model lab', part: '5 · Prediction' },
+  { id: 'compare', who: 'Z', title: 'All models compared, and a check on real people', part: '5 · Prediction' },
+  { id: 'cluster', who: 'A', title: 'Clustering students into groups', part: '6 · Clustering' },
+  { id: 'rules', who: 'A', title: 'Association rules', part: '7 · Pattern mining' },
+  { id: 'fair', who: 'A', title: 'Fairness and ethics', part: '8 · Ethics' },
+  { id: 'recs', who: 'ALL', title: 'What we recommend', part: '9 · Recommendations' },
+  { id: 'end', who: 'ALL', title: 'Try it yourself', part: 'End' },
+]
+const CL = ['#4a1f3d', '#b7791f', '#2f6f73', '#a23b2a', '#5b6b2a', '#7a5c9e', '#3d5a80', '#8c6d46']
+
+export default function Demo() {
+  const start = Math.max(0, SLIDES.findIndex((s) => window.location.hash.includes(`s=${s.id}`)))
+  const [i, setI] = useState(start)
+  const [st, setSt] = useState(null)
+  const [err, setErr] = useState(null)
+  useEffect(() => { demo.static().then(setSt).catch((e) => setErr(e.message)) }, [])
+  const go = useCallback((n) => {
+    const k = Math.min(SLIDES.length - 1, Math.max(0, n))
+    setI(k); window.history.replaceState(null, '', `#/demo?s=${SLIDES[k].id}`); window.scrollTo(0, 0)
+  }, [])
+  useEffect(() => {
+    const on = (e) => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') go(i + 1)
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(i - 1)
+    }
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [i, go])
+
+  const s = SLIDES[i]
+  return (
+    <div className="flex min-h-[calc(100vh-4rem)] flex-col">
+      <div className="sticky top-16 z-30 border-b border-rule bg-paper/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-2.5 sm:px-8">
+          <select value={i} onChange={(e) => go(Number(e.target.value))} aria-label="Go to slide"
+            className="max-w-[16rem] border border-rule bg-paper px-2 py-1.5 text-sm text-ink">
+            {SLIDES.map((x, k) => <option key={x.id} value={k}>{k + 1}. {x.title}</option>)}
+          </select>
+          <div className="text-sm text-muted">Presented by <span className="font-semibold text-ink">{PEOPLE[s.who]}</span></div>
+          <div className="ml-auto flex items-center gap-3">
+            <span className="text-sm tabular-nums text-muted">{i + 1} / {SLIDES.length}</span>
+            <button onClick={() => go(i - 1)} disabled={i === 0} className="border border-ink p-1.5 disabled:opacity-30" aria-label="Previous slide"><ChevronLeft className="h-4 w-4" /></button>
+            <button onClick={() => go(i + 1)} disabled={i === SLIDES.length - 1} className="bg-plum p-1.5 text-white disabled:opacity-30" aria-label="Next slide"><ChevronRight className="h-4 w-4" /></button>
+          </div>
+        </div>
+        <div className="h-1 bg-panel"><div className="h-1 bg-plum transition-all" style={{ width: `${((i + 1) / SLIDES.length) * 100}%` }} /></div>
+      </div>
+
+      <section className="mx-auto w-full max-w-7xl flex-1 px-5 pb-16 pt-10 sm:px-8">
+        <div className="text-sm font-semibold text-plum">{s.part}</div>
+        <h1 className="mt-1 text-3xl font-extrabold tracking-[-0.025em] text-ink sm:text-4xl">{s.title}</h1>
+        <div className="mt-8">
+          {err ? <p className="text-brick">The demo server did not answer: {err}</p>
+            : !st ? <div className="flex items-center gap-3 text-muted"><Spinner /> Loading the data…</div>
+            : <Slide id={s.id} st={st} />}
+        </div>
+      </section>
+      <div className="border-t border-rule">
+        <div className="mx-auto flex max-w-7xl justify-between px-5 py-4 text-sm sm:px-8">
+          <button onClick={() => go(i - 1)} disabled={i === 0} className="font-semibold text-ink disabled:opacity-30">← {i > 0 ? SLIDES[i - 1].title : ''}</button>
+          <span className="hidden text-muted sm:block">Use the arrow keys to move between slides</span>
+          <button onClick={() => go(i + 1)} disabled={i === SLIDES.length - 1} className="font-semibold text-plum disabled:opacity-30">{i < SLIDES.length - 1 ? SLIDES[i + 1].title : ''} →</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Slide({ id, st }) {
+  const map = { title: Title, idea: Idea, collect: Collect, clean: Clean, eda: Eda, setup: Setup, lab: Lab, compare: Compare,
+    cluster: Cluster, rules: Rules, fair: Fair, recs: Recs, end: End }
+  const S = map[id]
+  return <S st={st} />
+}
+
+/* ---------- building blocks ---------- */
+function Layout({ points, say, children, wide }) {
+  return (
+    <div className={`grid gap-10 ${wide ? '' : 'lg:grid-cols-12'}`}>
+      <div className={wide ? '' : 'lg:col-span-4'}>
+        <ul className="space-y-3">
+          {points.map((p, k) => (
+            <li key={k} className="border-l-2 border-plum pl-3 text-[0.98rem] leading-relaxed text-ink">{p}</li>
+          ))}
+        </ul>
+        {say && (
+          <details className="mt-6 border border-rule bg-panel px-4 py-3 text-sm">
+            <summary className="cursor-pointer font-semibold text-ink">What to say</summary>
+            <p className="mt-2 leading-relaxed text-ink/85">{say}</p>
+          </details>
+        )}
+      </div>
+      <div className={wide ? '' : 'lg:col-span-8'}>{children}</div>
+    </div>
+  )
+}
+function Panel({ title, children, note }) {
+  return (
+    <div className="border-t border-ink pt-3">
+      {title && <h3 className="mb-3 text-base font-bold text-ink">{title}</h3>}
+      {children}
+      {note && <p className="mt-2 text-xs text-muted">{note}</p>}
+    </div>
+  )
+}
+function useLoad(fn, deps) {
+  const [v, setV] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [e, setE] = useState(null)
+  const run = useCallback(async (...a) => {
+    setBusy(true); setE(null)
+    try { setV(await fn(...a)) } catch (x) { setE(x.message) } finally { setBusy(false) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
+  return [v, run, busy, e]
+}
+function Busy({ busy, e }) {
+  if (e) return <p className="text-sm text-brick">{e}</p>
+  return busy ? <span className="inline-flex items-center gap-2 text-sm text-muted"><Spinner className="h-4 w-4" /> Running on the data…</span> : null
+}
+function Table({ head, rows, highlight }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead><tr className="border-b border-ink text-xs text-muted">{head.map((h) => <th key={h} className="py-2 pr-3 font-semibold">{h}</th>)}</tr></thead>
+        <tbody>{rows.map((r, k) => (
+          <tr key={k} className={`border-b border-rule ${highlight?.(k) ? 'bg-plum-soft' : ''}`}>{r.map((c, j) => <td key={j} className="py-1.5 pr-3 tabular-nums text-ink">{c}</td>)}</tr>
+        ))}</tbody>
+      </table>
+    </div>
+  )
+}
+function Slider({ label, value, min, max, step, onChange, fmt = (v) => v }) {
+  return (
+    <label className="block text-sm">
+      <span className="flex justify-between text-ink"><span>{label}</span><span className="font-semibold tabular-nums">{fmt(value)}</span></span>
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-1 w-full accent-[#4a1f3d]" />
+    </label>
+  )
+}
+function Big({ value, label }) {
+  return <div className="border-t border-ink pt-2"><div className="text-3xl font-bold tabular-nums text-ink">{value}</div><div className="text-sm text-muted">{label}</div></div>
+}
+function HBars({ data, x = 'rate', y = 'group', fmt = pct, height, color = C.s1, overall }) {
+  return (
+    <ResponsiveContainer width="100%" height={height || Math.max(160, data.length * 34 + 40)}>
+      <BarChart data={data} layout="vertical" margin={{ left: 10, right: 40 }}>
+        <CartesianGrid horizontal={false} stroke={C.grid} />
+        <XAxis type="number" domain={[0, 1]} tickFormatter={(v) => pct(v)} {...axisProps} />
+        <YAxis type="category" dataKey={y} width={170} {...axisProps} />
+        <Tooltip content={<TooltipBox fmt={(v) => fmt(v)} />} />
+        {overall != null && <ReferenceLine x={overall} stroke={C.s2} strokeDasharray="4 3" label={{ value: `average ${pct(overall)}`, fill: C.axis, fontSize: 11, position: 'top' }} />}
+        <Bar dataKey={x} name="Offer rate" fill={color} label={{ position: 'right', formatter: (v) => fmt(v), fill: '#1a1918', fontSize: 12 }} />
+      </BarChart>
+    </ResponsiveContainer>
+  )
+}
+
+/* ---------- slides ---------- */
+function Title({ st }) {
+  return (
+    <div className="grid gap-10 lg:grid-cols-12">
+      <div className="lg:col-span-7">
+        <p className="max-w-2xl font-serif text-xl leading-relaxed text-ink">
+          Which factors go with a Pakistani student getting a first job offer, and can students from lower-income families catch up through skills and experience?
+        </p>
+        <p className="mt-6 text-muted">DS341 Data Mining, Fall 2026 · GIK Institute · Group 12</p>
+        <div className="mt-8 grid max-w-xl grid-cols-3 gap-6">
+          <Big value={st.collection.real_total} label="real survey responses" />
+          <Big value={st.rows.toLocaleString()} label="rows analysed" />
+          <Big value="5" label="models compared" />
+        </div>
+      </div>
+      <div className="lg:col-span-5">
+        <Panel title="Who presents what">
+          <Table head={['Part', 'Presenter']} rows={[
+            ['Problem, data collection, preprocessing, EDA', PEOPLE.S],
+            ['Prediction models and evaluation', PEOPLE.Z],
+            ['Clustering, association rules, fairness', PEOPLE.A],
+            ['Recommendations and live demo', PEOPLE.ALL],
+          ]} />
+        </Panel>
+      </div>
+    </div>
+  )
+}
+
+function Idea() {
+  return (
+    <Layout
+      points={[
+        'Students hear conflicting advice: CGPA, a top university, internships, or knowing the right people.',
+        'Most placement studies use one university\'s records and only grades. They leave out family income, city and referrals.',
+        'We wanted evidence from Pakistani students themselves.',
+        'Main target: did the student get at least one job offer? Also: a job within 6 months, starting salary, months to first job.',
+      ]}
+      say="We started from our own experience. Everyone gives different advice about getting a job, so we decided to test it with data. Our main question is a yes or no: did the student get an offer. That makes it a classification problem. We also wanted to see if students with fewer resources can close the gap.">
+      <div className="grid gap-6 sm:grid-cols-2">
+        {[
+          ['Predict', 'Who is likely to get an offer, and which factors matter most.', 'Classification: 5 models against a baseline'],
+          ['Segment', 'What types of students exist, by experience and background.', 'Clustering: K-Means'],
+          ['Find patterns', 'Which combinations of traits usually come with an offer.', 'Association rules: Apriori, FP-Growth'],
+          ['Recommend', 'What universities, students and NGOs should do.', 'Each recommendation tied to a result'],
+        ].map(([t, d, m]) => (
+          <div key={t} className="border-t border-ink pt-3">
+            <div className="text-lg font-bold text-ink">{t}</div>
+            <p className="mt-1 text-sm text-ink/85">{d}</p>
+            <p className="mt-2 text-xs font-semibold text-plum">{m}</p>
+          </div>
+        ))}
+      </div>
+    </Layout>
+  )
+}
+
+function Collect({ st }) {
+  const c = st.collection
+  const stages = Object.entries(c.real_by_stage).map(([k, v]) => ({ group: k.startsWith('Other') ? 'Other (screened out)' : k, n: v }))
+  return (
+    <Layout
+      points={[
+        'No public dataset had Pakistani students with family background, referrals and job outcomes, so we made a Google Form.',
+        `${c.questions} questions in three parts: your studies, your background, your job outcomes. Every question maps to a factor in our proposal.`,
+        'The first question screens people. 1st–3rd year students and graduates of 5+ years choose "Other" and the form ends.',
+        'Attention-check question, required key questions, no names or emails.',
+        `${c.real_total} real responses between ${c.first_real} and ${c.last_real}. Too few for the 1,000-row rule, so we added simulated respondents and labelled every row.`,
+      ]}
+      say="We designed the form ourselves and shared it with students and recent graduates. Many people who opened it were 1st to 3rd year students, so they were screened out. To reach the course minimum we augmented the data with simulated respondents, as we said in the proposal. Every row says Real or Simulated, so nothing is hidden.">
+      <div className="grid gap-8 md:grid-cols-2">
+        <Panel title="Who answered (real responses)" note="'Other' respondents answered only the first page.">
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={stages} layout="vertical" margin={{ left: 10, right: 30 }}>
+              <XAxis type="number" {...axisProps} allowDecimals={false} />
+              <YAxis type="category" dataKey="group" width={190} {...axisProps} />
+              <Tooltip content={<TooltipBox />} />
+              <Bar dataKey="n" name="People" fill={C.s1} label={{ position: 'right', fill: '#1a1918', fontSize: 12 }} />
+            </BarChart>
+          </ResponsiveContainer>
+        </Panel>
+        <Panel title="The final file">
+          <div className="space-y-3">
+            <Bar2 label="Real" n={c.real_total} total={c.rows_total} color={C.s1} />
+            <Bar2 label="Simulated" n={c.simulated_total} total={c.rows_total} color={C.s2} />
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-4">
+            <Big value={c.real_in_scope} label="real people in scope" />
+            <Big value={st.real} label="real people left after cleaning" />
+          </div>
+        </Panel>
+      </div>
+      <Panel title="The form, part by part">
+        <Table head={['Part', 'What it asks', 'Used for']} rows={[
+          ['Screening', 'Which best describes you', 'Keeps only final-year students and recent graduates'],
+          ['1. Your studies', 'Field, degree, CGPA, university type and standing, internships, projects, certifications, paid work, skills', 'Predictors'],
+          ['2. Your background', 'Household income, parent education, first in family, older sibling, where you lived, province, city, laptop, career services, referrals', 'Predictors and fairness'],
+          ['3. Your outcomes', 'Interview calls, job offers, job status, months to first job, starting salary', 'Targets only, never inputs'],
+        ]} />
+      </Panel>
+    </Layout>
+  )
+}
+function Bar2({ label, n, total, color }) {
+  return (
+    <div>
+      <div className="flex justify-between text-sm"><span className="text-ink">{label}</span><span className="tabular-nums text-ink">{n.toLocaleString()}</span></div>
+      <div className="mt-1 h-3 bg-panel"><div className="h-3" style={{ width: `${(n / total) * 100}%`, background: color }} /></div>
+    </div>
+  )
+}
+
+function Clean({ st }) {
+  const [k, setK] = useState(18)
+  const [r, load, busy, e] = useLoad((i) => demo.respondent(i), [])
+  useEffect(() => { load(k) }, [k, load])
+  const short = ['Screened out', 'Duplicates', 'Attention check', 'Consistency']
+  const funnel = [{ step: 'In the file', left: st.cleaning.start }, ...st.cleaning.steps.map((s, k) => ({ step: `After: ${short[k]}`, left: s.left }))]
+  return (
+    <div className="space-y-10">
+      <Layout
+        points={[
+          'Every cleaning rule is written down with its reason, and we count how many rows each one removed.',
+          `Missing values: CGPA was optional (${st.missing.cgpa} blank), income ${st.missing.hh_income_ord} "Prefer not to say". Filled with the median inside the model, plus a flag column so the model knows it was missing.`,
+          'Ordered answers (income bands, projects) become numbers 0, 1, 2…; other categories are one-hot encoded; numbers are scaled.',
+          'No leakage: all of this is fitted inside the training data only, and outcome questions are never inputs.',
+        ]}
+        say="Here is the cleaning in order. Most removed rows were the screened-out group. Then press 'Show another respondent' to show one real person's answers before and after preprocessing, so sir can see exactly what goes into the model.">
+        <Panel title="Rows left after each step">
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={funnel} margin={{ left: 0, right: 10 }}>
+              <CartesianGrid vertical={false} stroke={C.grid} />
+              <XAxis dataKey="step" {...axisProps} interval={0} tick={{ fontSize: 11, fill: C.axis }} />
+              <YAxis {...axisProps} />
+              <Tooltip content={<TooltipBox />} />
+              <Bar dataKey="left" name="Rows left" fill={C.s1} label={{ position: 'top', fill: '#1a1918', fontSize: 12 }} />
+            </BarChart>
+          </ResponsiveContainer>
+          <Table head={['Step', 'Removed', 'Why']} rows={st.cleaning.steps.map((s) => [s.step, s.removed, s.why])} />
+        </Panel>
+      </Layout>
+
+      <div>
+        <div className="flex flex-wrap items-center gap-4">
+          <h3 className="text-xl font-bold text-ink">One respondent, before and after</h3>
+          <button onClick={() => setK((v) => v + 1)} className="inline-flex items-center gap-2 border border-ink px-3 py-1.5 text-sm font-semibold"><Shuffle className="h-4 w-4" /> Show another respondent</button>
+          <button onClick={() => setK(Math.floor(Math.random() * st.rows))} className="text-sm font-semibold text-plum underline underline-offset-4">Random</button>
+          <Busy busy={busy} e={e} />
+        </div>
+        {r && (
+          <div className="mt-4 grid gap-8 lg:grid-cols-3">
+            <Panel title={`1. Raw answers (${r.id}, ${r.source})`}>
+              <Table head={['Question', 'Answer']} rows={r.raw.map((x) => [x.question, x.answer ?? <span className="text-faint">blank</span>])} />
+            </Panel>
+            <Panel title="2. Engineered numbers">
+              <Table head={['Feature', 'Value']} rows={r.engineered.map((x) => [x.meaning, x.value ?? <span className="text-brick">missing → median</span>])} />
+              <p className="mt-2 text-xs text-muted">Target: got an offer = <b>{r.target ? 'Yes (1)' : 'No (0)'}</b></p>
+            </Panel>
+            <Panel title={`3. What the model sees (${r.n_columns} columns)`} note="Scaled numbers, missing flags, and only the one-hot columns that are 1 for this person.">
+              <div className="max-h-[28rem] overflow-y-auto">
+                <Table head={['Column', 'Value']} rows={r.model_input.map((x) => [x.column, x.value])} />
+              </div>
+            </Panel>
+          </div>
+        )}
+      </div>
+
+      <Panel title="Outliers (IQR rule): reviewed, not deleted" note="Values like 7 internships or 18 months to a job are possible answers, so we kept them. Tree models are not affected by them.">
+        <Table head={['Variable', 'Q1', 'Q3', 'Lower fence', 'Upper fence', 'Outliers', 'Min', 'Max']}
+          rows={st.iqr.map((q) => [q.variable, q.q1, q.q3, q.low, q.high, q.outliers, q.min, q.max])} />
+      </Panel>
+    </div>
+  )
+}
+
+const FACTORS = [
+  ['standing', 'University standing'], ['cgpa', 'CGPA'], ['internships', 'Internships'], ['tech_skill', 'Technical skill'],
+  ['english', 'English'], ['n_ref_sources', 'Number of referral sources'], ['hh_income', 'Household income'], ['field', 'Field of study'],
+  ['first_gen', 'First in family'], ['uni_type', 'University type'], ['gender', 'Gender'], ['province', 'Province'], ['city', 'City size'],
+  ['career_services', 'Career services'], ['paid_work', 'Paid work'],
+]
+function Eda({ st }) {
+  const [f, setF] = useState('standing')
+  const [r, load, busy, e] = useLoad((x) => demo.eda(x), [])
+  useEffect(() => { load(f) }, [f, load])
+  const ors = st.odds_ratios.filter((o) => !o.term.startsWith('gender') && o.term !== 'months_since_grad').slice(0, 12)
+    .map((o) => ({ ...o, term: o.term.replace(/_/g, ' ').replace(/^(standing|uni type|field) /, '$1: ').replace(' ord', '').replace('n ref sources', 'referral sources') }))
+  return (
+    <div className="space-y-12">
+      <Layout
+        points={[
+          'Pick any factor: the chart is computed live from the 1,183 cleaned rows.',
+          'Biggest differences: university standing, CGPA, technical skill, internships and referrals.',
+          'Almost no difference: gender, province, university type.',
+          'Tests are Holm-corrected so testing many factors does not create false findings.',
+        ]}
+        say="Let me pick a few factors. Look at CGPA: under 2.5 almost nobody got an offer, above 3.4 about three out of four did. Now gender: almost flat. The test under the chart tells us if the difference is real and how big it is.">
+        <div className="flex flex-wrap items-center gap-3">
+          <select value={f} onChange={(x) => setF(x.target.value)} className="border border-ink px-2 py-1.5 text-sm">
+            {FACTORS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+          <Busy busy={busy} e={e} />
+        </div>
+        {r && (
+          <div className="mt-4">
+            <HBars data={r.groups.map((g) => ({ ...g, group: `${g.group} (${g.n})` }))} overall={r.overall} />
+            {r.test && (
+              <p className="mt-2 text-sm text-ink">
+                {r.test.test} test: {r.test.effect} = <b>{r.test.size}</b>, Holm p = {r.test.p_holm}. {r.test.significant ? 'A real difference.' : 'Not significant: could be chance.'}
+              </p>
+            )}
+          </div>
+        )}
+      </Layout>
+      <div className="grid gap-10 lg:grid-cols-2">
+        <Panel title="All tests, strongest first" note="Effect size: rank-biserial r for numbers, Cramér's V for categories.">
+          <div className="max-h-96 overflow-y-auto">
+            <Table head={['Test', 'Factor', 'Effect size', 'Significant']} rows={st.tests.map((t) => [t.test, t.variable, t.size, t.significant ? 'Yes' : 'No'])}
+              highlight={(k) => st.tests[k].significant} />
+          </div>
+        </Panel>
+        <Panel title="Everything at once: odds ratios from logistic regression" note={`Controls for all factors together (n = ${st.n}, pseudo-R² ${st.pseudo_r2}). Above 1 raises the odds of an offer. Household income: OR ${st.odds_ratios.find((o) => o.term.startsWith('income'))?.or}, not significant once experience is included.`}>
+          <ResponsiveContainer width="100%" height={380}>
+            <BarChart data={ors} layout="vertical" margin={{ left: 10, right: 40 }}>
+              <CartesianGrid horizontal={false} stroke={C.grid} />
+              <XAxis type="number" scale="log" domain={[0.2, 8]} ticks={[0.25, 0.5, 1, 2, 4, 8]} {...axisProps} />
+              <YAxis type="category" dataKey="term" width={200} {...axisProps} tick={{ fontSize: 11, fill: C.axis }} />
+              <ReferenceLine x={1} stroke="#1a1918" />
+              <Tooltip content={<TooltipBox />} />
+              <Bar dataKey="or" name="Odds ratio">
+                {ors.map((o) => <Cell key={o.term} fill={o.or >= 1 ? C.s1 : C.neg} />)}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </Panel>
+      </div>
+    </div>
+  )
+}
+
+function Setup({ st }) {
+  return (
+    <Layout
+      points={[
+        `Target: got at least one offer (yes/no), so this is classification. ${pct(st.offer_rate)} said yes, so classes are fairly balanced.`,
+        '80% training, 20% test, stratified so both keep the same share of yes. The test set is used once at the end.',
+        'Each model is tuned with 5-fold cross-validation on the training part only.',
+        'Every model is compared with a baseline that always guesses "no offer". Beating 56% accuracy is the minimum.',
+        'We report precision, recall, F1 and ROC-AUC, not only accuracy.',
+      ]}
+      say="Before training we fixed the rules of the game. The test set is locked away. All preprocessing happens inside the pipeline so nothing from the test set leaks in. We chose ROC-AUC as the main score because it does not depend on one cut-off.">
+      <div className="grid gap-6 sm:grid-cols-2">
+        {[
+          ['Logistic Regression', 'Adds up the effect of each factor. Gives odds ratios we can explain.', 'C (regularisation)'],
+          ['Naive Bayes', 'Assumes factors are independent. Fast, high recall.', 'variance smoothing'],
+          ['KNN', 'Looks at the most similar students.', 'k neighbours, weighting'],
+          ['Decision Tree', 'If-then splits. Easiest to draw and explain.', 'max depth, min samples per leaf'],
+          ['Random Forest', 'Many trees voting. Handles interactions.', 'number of trees, depth, leaf size'],
+          ['Baseline', 'Always predicts the most common answer.', 'none'],
+        ].map(([t, d, p]) => (
+          <div key={t} className="border-t border-ink pt-3">
+            <div className="font-bold text-ink">{t}</div>
+            <p className="mt-1 text-sm text-ink/85">{d}</p>
+            <p className="mt-1 text-xs text-muted">Tuned: {p}</p>
+          </div>
+        ))}
+      </div>
+      <Panel title="Metrics in one line each">
+        <Table head={['Metric', 'Meaning']} rows={[
+          ['Accuracy', 'Share of all predictions that are right'],
+          ['Precision', 'Of the students we said would get an offer, how many did'],
+          ['Recall', 'Of the students who got an offer, how many we found'],
+          ['F1', 'Balance of precision and recall'],
+          ['ROC-AUC', 'Chance a random yes-student is ranked above a random no-student. 0.5 = guessing'],
+        ]} />
+      </Panel>
+    </Layout>
+  )
+}
+
+const PARAMS = {
+  'Logistic Regression': [{ k: 'C', label: 'C (smaller = simpler model)', min: -3, max: 2, step: 1, def: -1, log: true }],
+  'Naive Bayes': [{ k: 'log_var_smoothing', label: 'Variance smoothing (10^x)', min: -9, max: 0, step: 1, def: -1 }],
+  KNN: [{ k: 'n_neighbors', label: 'k neighbours', min: 1, max: 101, step: 2, def: 51 }, { k: 'weights', label: 'Weighting', options: ['distance', 'uniform'], def: 'distance' }],
+  'Decision Tree': [{ k: 'max_depth', label: 'Max depth', min: 1, max: 15, step: 1, def: 8 }, { k: 'min_samples_leaf', label: 'Min samples per leaf', min: 1, max: 60, step: 1, def: 20 }],
+  'Random Forest': [{ k: 'n_estimators', label: 'Number of trees', min: 10, max: 300, step: 10, def: 300 }, { k: 'max_depth', label: 'Max depth', min: 2, max: 15, step: 1, def: 6 }, { k: 'min_samples_leaf', label: 'Min samples per leaf', min: 1, max: 30, step: 1, def: 1 }],
+}
+const defaults = (m) => Object.fromEntries(PARAMS[m].map((p) => [p.k, p.def]))
+
+function Lab() {
+  const [model, setModel] = useState('Logistic Regression')
+  const [par, setPar] = useState(defaults('Logistic Regression'))
+  const [testSize, setTestSize] = useState(0.2)
+  const [threshold, setThreshold] = useState(0.5)
+  const [target, setTarget] = useState('got_offer')
+  const [r, run, busy, e] = useLoad((b) => demo.train(b), [])
+  const send = useMemo(() => {
+    const p = { ...par }
+    PARAMS[model].forEach((d) => { if (d.log) p[d.k] = 10 ** p[d.k] })
+    return { model, params: p, test_size: testSize, threshold, target }
+  }, [model, par, testSize, threshold, target])
+  useEffect(() => { run(send) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const pick = (m) => { setModel(m); setPar(defaults(m)) }
+  return (
+    <div className="grid gap-10 lg:grid-cols-12">
+      <div className="space-y-5 lg:col-span-4">
+        <div>
+          <div className="text-sm font-semibold text-ink">Target</div>
+          <div className="mt-1 flex gap-2">
+            {[['got_offer', 'Got an offer'], ['job_6m', 'Job within 6 months']].map(([k, l]) => (
+              <button key={k} onClick={() => setTarget(k)} className={`border px-3 py-1.5 text-sm ${target === k ? 'border-plum bg-plum text-white' : 'border-ink'}`}>{l}</button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="text-sm font-semibold text-ink">Model</div>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {Object.keys(PARAMS).map((m) => (
+              <button key={m} onClick={() => pick(m)} className={`border px-3 py-1.5 text-sm ${model === m ? 'border-plum bg-plum text-white' : 'border-ink'}`}>{m}</button>
+            ))}
+          </div>
+        </div>
+        <div className="space-y-4 border-t border-rule pt-4">
+          {PARAMS[model].map((p) => p.options ? (
+            <label key={p.k} className="block text-sm">{p.label}
+              <select value={par[p.k]} onChange={(x) => setPar({ ...par, [p.k]: x.target.value })} className="ml-2 border border-ink px-2 py-1">{p.options.map((o) => <option key={o}>{o}</option>)}</select>
+            </label>
+          ) : (
+            <Slider key={p.k} label={p.label} value={par[p.k]} min={p.min} max={p.max} step={p.step} onChange={(v) => setPar({ ...par, [p.k]: v })}
+              fmt={(v) => p.log ? String(10 ** v) : v} />
+          ))}
+          <Slider label="Test set size" value={testSize} min={0.1} max={0.4} step={0.05} onChange={setTestSize} fmt={(v) => pct(v)} />
+          <Slider label="Decision threshold" value={threshold} min={0.2} max={0.8} step={0.05} onChange={setThreshold} fmt={(v) => v.toFixed(2)} />
+        </div>
+        <div className="flex items-center gap-3">
+          <button onClick={() => run(send)} disabled={busy} className="inline-flex items-center gap-2 bg-plum px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"><Play className="h-4 w-4" /> Train on the data</button>
+          <button onClick={() => { setPar(defaults(model)); setTestSize(0.2); setThreshold(0.5) }} className="inline-flex items-center gap-1 text-sm text-muted"><RotateCcw className="h-3.5 w-3.5" /> Tuned settings</button>
+        </div>
+        <Busy busy={busy} e={e} />
+        <details className="border border-rule bg-panel px-4 py-3 text-sm">
+          <summary className="cursor-pointer font-semibold text-ink">What to say</summary>
+          <p className="mt-2 leading-relaxed text-ink/85">This trains the model right now on our data. Watch: if I make the decision tree very deep, training looks good but test ROC-AUC drops, that is overfitting. If I lower the threshold, recall goes up and precision goes down, which is useful when we want to find every student who needs help.</p>
+        </details>
+      </div>
+      <div className="lg:col-span-8">
+        {r && (
+          <div className="space-y-8">
+            <div className="grid grid-cols-2 gap-5 sm:grid-cols-4">
+              <Big value={r.test.roc_auc.toFixed(3)} label={`test ROC-AUC (baseline ${r.baseline.roc_auc})`} />
+              <Big value={pct(r.test.accuracy, 1)} label={`accuracy (baseline ${pct(r.baseline.accuracy, 1)})`} />
+              <Big value={r.cv_roc_auc ?? '–'} label="5-fold CV ROC-AUC (train)" />
+              <Big value={`${r.train_ms} ms`} label={`trained on ${r.train_size}, tested on ${r.test_size}`} />
+            </div>
+            <div className="grid gap-8 md:grid-cols-2">
+              <Panel title="Model vs baseline on the test set">
+                <ResponsiveContainer width="100%" height={230}>
+                  <BarChart data={['accuracy', 'precision', 'recall', 'f1', 'roc_auc'].map((k) => ({ m: k === 'roc_auc' ? 'ROC-AUC' : k[0].toUpperCase() + k.slice(1), model: r.test[k], base: r.baseline[k] }))}>
+                    <CartesianGrid vertical={false} stroke={C.grid} />
+                    <XAxis dataKey="m" {...axisProps} />
+                    <YAxis domain={[0, 1]} {...axisProps} />
+                    <Tooltip content={<TooltipBox fmt={(v) => v.toFixed(3)} />} />
+                    <Bar dataKey="model" name={r.model} fill={C.s1} />
+                    <Bar dataKey="base" name="Baseline" fill={C.muted} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </Panel>
+              <Panel title="ROC curve">
+                <ResponsiveContainer width="100%" height={230}>
+                  <LineChart data={r.roc} margin={{ right: 10 }}>
+                    <CartesianGrid stroke={C.grid} />
+                    <XAxis dataKey="fpr" type="number" domain={[0, 1]} {...axisProps} label={{ value: 'False positive rate', position: 'insideBottom', offset: -2, fontSize: 11 }} />
+                    <YAxis domain={[0, 1]} {...axisProps} />
+                    <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 1, y: 1 }]} stroke={C.muted} strokeDasharray="4 3" />
+                    <Line dataKey="tpr" name="True positive rate" stroke={C.s1} dot={false} strokeWidth={2} isAnimationActive={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </Panel>
+              <Panel title="Confusion matrix (test set)">
+                <Confusion cm={r.confusion} />
+              </Panel>
+              <Panel title="What the model leans on" note="Share of the model's weight by survey question (coefficients or tree importance).">
+                {r.importance ? <HBars data={r.importance} x="weight" y="feature" fmt={(v) => pct(v)} /> : <p className="text-sm text-muted">{r.model} has no built-in importance; it compares students directly.</p>}
+              </Panel>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+function Confusion({ cm }) {
+  const cells = [['No offer predicted, really no', cm[0][0], true], ['Offer predicted, really no', cm[0][1], false], ['No offer predicted, really offer', cm[1][0], false], ['Offer predicted, really offer', cm[1][1], true]]
+  return (
+    <div>
+      <div className="grid grid-cols-[auto_1fr_1fr] text-sm">
+        <div />
+        <div className="pb-1 text-center text-xs text-muted">Predicted no</div>
+        <div className="pb-1 text-center text-xs text-muted">Predicted offer</div>
+        {[0, 1].map((row) => (
+          <div key={row} className="contents">
+            <div className="flex items-center pr-2 text-xs text-muted">{row ? 'Actually offer' : 'Actually no'}</div>
+            {[0, 1].map((col) => {
+              const [label, v, ok] = cells[row * 2 + col]
+              return <div key={col} title={label} className={`m-0.5 py-5 text-center text-2xl font-bold tabular-nums ${ok ? 'bg-plum text-white' : 'bg-ochre-soft text-ink'}`}>{v}</div>
+            })}
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-muted">Dark = correct. {cm[1][0]} students who got an offer were missed; {cm[0][1]} were false alarms.</p>
+    </div>
+  )
+}
+
+function Compare() {
+  const [r, run, busy, e] = useLoad(() => demo.compare({}), [])
+  const [rc, runRc, busyRc, eRc] = useLoad(() => demo.realcheck(), [])
+  useEffect(() => { run(); runRc() }, [run, runRc])
+  return (
+    <div className="space-y-12">
+      <Layout
+        points={[
+          'All five models trained now with their tuned settings on the same split.',
+          'All beat the baseline clearly. Logistic Regression is best (ROC-AUC 0.86) and easiest to explain, so we chose it.',
+          'Naive Bayes has the highest recall: best if the goal is to catch every student who needs help.',
+          'Decision Tree is weakest but readable as if-then rules.',
+        ]}
+        say="This button re-trains all models live. The order matches our notebook. We picked Logistic Regression on cross-validation, not by peeking at the test set.">
+        <div className="flex items-center gap-3"><button onClick={() => run()} className="inline-flex items-center gap-2 border border-ink px-3 py-1.5 text-sm font-semibold"><Play className="h-4 w-4" /> Train all again</button><Busy busy={busy} e={e} /></div>
+        {r && (
+          <div className="mt-4">
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={r.rows} layout="vertical" margin={{ left: 10, right: 40 }}>
+                <CartesianGrid horizontal={false} stroke={C.grid} />
+                <XAxis type="number" domain={[0, 1]} {...axisProps} />
+                <YAxis type="category" dataKey="model" width={150} {...axisProps} />
+                <Tooltip content={<TooltipBox fmt={(v) => v.toFixed(3)} />} />
+                <Bar dataKey="roc_auc" name="Test ROC-AUC" label={{ position: 'right', fill: '#1a1918', fontSize: 12, formatter: (v) => v.toFixed(3) }}>
+                  {r.rows.map((x) => <Cell key={x.model} fill={x.model.startsWith('Baseline') ? C.muted : x.model === 'Logistic Regression' ? C.s1 : C.s2} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+            <Table head={['Model', 'Accuracy', 'Precision', 'Recall', 'F1', 'ROC-AUC']} rows={r.rows.map((x) => [x.model, x.accuracy, x.precision, x.recall, x.f1, x.roc_auc])}
+              highlight={(k) => r.rows[k].model === 'Logistic Regression'} />
+          </div>
+        )}
+      </Layout>
+      <Layout
+        points={[
+          'Honest check: train only on simulated rows, then predict the real people.',
+          rc ? `It got ${rc.correct} of ${rc.n} right (ROC-AUC ${rc.roc_auc}): no better than guessing.` : 'Loading…',
+          rc ? `Real people reported offers more often (${pct(rc.real_offer_rate)}) than simulated ones (${pct(rc.sim_offer_rate)}).` : '',
+          'So the patterns show the method works, but they need more real responses before anyone acts on them.',
+        ]}
+        say="We did not want to hide this. The simulated data teaches clear patterns, but our real respondents behave differently, for example final-year students with modest CGPAs who already had offers. This is our biggest limitation and our main next step.">
+        <Busy busy={busyRc} e={eRc} />
+        {rc && (
+          <div className="max-h-96 overflow-y-auto">
+            <Table head={['ID', 'Stage', 'CGPA', 'Internships', 'Actual', 'Model chance', 'Right?']}
+              rows={rc.rows.map((x) => [x.id, x.stage, x.cgpa ?? '–', x.internships, x.actual ? 'Offer' : 'No', pct(x.chance), x.actual === x.predicted ? 'Yes' : 'No'])}
+              highlight={(k) => rc.rows[k].actual !== rc.rows[k].predicted} />
+          </div>
+        )}
+      </Layout>
+    </div>
+  )
+}
+
+function Cluster() {
+  const [k, setK] = useState(4)
+  const [r, load, busy, e] = useLoad((x) => demo.cluster(x), [])
+  useEffect(() => { load(k) }, [k, load])
+  return (
+    <div className="space-y-10">
+      <Layout
+        points={[
+          'K-Means on 9 background and experience features only, scaled. Outcomes are not used, so we can ask afterwards whether groups differ.',
+          'Choosing k: the elbow has no sharp bend, and silhouette is highest at k = 2. Gower clustering for mixed data agrees.',
+          'k = 4 is shown for interpretation: it separates experience from income.',
+          'Key finding: lower-income students with more experience reach about the same offer rate as higher-income students with less.',
+        ]}
+        say="Move the slider to change k and the model re-clusters live. At k = 2 the silhouette is highest, so that is the statistical choice. At k = 4 we see the story: experience matters more than income. Silhouette is low overall, so students form a continuum, these groups are summaries.">
+        <Slider label="Number of clusters (k)" value={k} min={2} max={8} step={1} onChange={setK} />
+        <div className="mt-2"><Busy busy={busy} e={e} /></div>
+        {r && (
+          <div className="mt-4 grid gap-6 md:grid-cols-2">
+            <Panel title="Elbow: inertia by k">
+              <ResponsiveContainer width="100%" height={200}>
+                <LineChart data={r.elbow}><CartesianGrid stroke={C.grid} /><XAxis dataKey="k" {...axisProps} /><YAxis {...axisProps} width={50} />
+                  <Tooltip content={<TooltipBox />} /><ReferenceLine x={k} stroke={C.s2} />
+                  <Line dataKey="inertia" name="Inertia" stroke={C.s1} strokeWidth={2} isAnimationActive={false} /></LineChart>
+              </ResponsiveContainer>
+            </Panel>
+            <Panel title={`Silhouette by k (this k: ${r.silhouette})`}>
+              <ResponsiveContainer width="100%" height={200}>
+                <LineChart data={r.elbow}><CartesianGrid stroke={C.grid} /><XAxis dataKey="k" {...axisProps} /><YAxis {...axisProps} width={50} domain={[0, 0.25]} ticks={[0, 0.05, 0.1, 0.15, 0.2, 0.25]} />
+                  <Tooltip content={<TooltipBox />} /><ReferenceLine x={k} stroke={C.s2} />
+                  <Line dataKey="silhouette" name="Silhouette" stroke={C.s1} strokeWidth={2} isAnimationActive={false} /></LineChart>
+              </ResponsiveContainer>
+            </Panel>
+          </div>
+        )}
+      </Layout>
+      {r && (
+        <div className="grid gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+          <Panel title="Students in 2D (PCA), coloured by cluster" note={`500 students shown. The two axes keep ${pct(r.explained[0] + r.explained[1])} of the variation. Large dots are cluster centres.`}>
+              <ResponsiveContainer width="100%" height={320}>
+                <ScatterChart margin={{ right: 10 }}>
+                  <CartesianGrid stroke={C.grid} />
+                  <XAxis dataKey="x" type="number" {...axisProps} name="PC1" />
+                  <YAxis dataKey="y" type="number" {...axisProps} name="PC2" width={40} />
+                  <ZAxis range={[18, 18]} />
+                  {[...Array(r.k).keys()].map((c) => (
+                    <Scatter key={c} data={r.points.filter((p) => p.c === c)} fill={CL[c]} fillOpacity={0.55} isAnimationActive={false} />
+                  ))}
+                  <Scatter data={r.centers} isAnimationActive={false} shape={(p) => <circle cx={p.cx} cy={p.cy} r={9} fill={CL[p.payload.c]} stroke="#fff" strokeWidth={2} />} />
+                </ScatterChart>
+              </ResponsiveContainer>
+          </Panel>
+          </div>
+          <div className="lg:col-span-7">
+            <Panel title="What each cluster looks like" note="Averages. Income is 0 (below 50k) to 3 (above 300k).">
+              <Table head={['', 'Cluster', 'Size', 'Offer rate', 'CGPA', 'Internships', 'English', 'Income', 'First-gen']}
+                rows={[...r.profiles].sort((a, b) => b.offer_rate - a.offer_rate).map((p) => [
+                  <span key="c" className="inline-block h-3 w-3" style={{ background: CL[p.cluster] }} />, p.name, p.size, pct(p.offer_rate), p.cgpa, p.internships, p.english, p.income, pct(p.first_gen)])} />
+            </Panel>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Rules() {
+  const [sup, setSup] = useState(0.05)
+  const [conf, setConf] = useState(0.6)
+  const [lift, setLift] = useState(1.2)
+  const [only, setOnly] = useState(true)
+  const [len, setLen] = useState(2)
+  const [r, run, busy, e] = useLoad((b) => demo.rules(b), [])
+  useEffect(() => { run({ min_support: sup, min_confidence: conf, min_lift: lift, only_offer: only, max_len: len }) }, [sup, conf, lift, only, len, run])
+  return (
+    <div className="space-y-10">
+      <Layout
+        points={[
+          'Our data is not a shopping basket, but each student has a set of traits. We turned 14 traits plus OFFER into items.',
+          'Support: how many students have the combination. Confidence: how often it ends in an offer. Lift: how many times more likely than the average student.',
+          'Support 5% (about 60 people) so no rule rests on a handful of rows; confidence 60%, well above the 44% base rate.',
+          'Apriori and FP-Growth always find the same itemsets. FP-Growth scales better when there are more items.',
+          'Short rules (2 traits) are easy to act on; longer rules reach 90% confidence but cover only 5–6% of students.',
+        ]}
+        say="Move the sliders and the rules are mined again live. At 5% support and 60% confidence the top short rule is CGPA 3.3 or more with 2 or more internships, which ends in an offer 80% of the time, 1.8 times the average. Lowering support gives many more rules but each covers few people.">
+        <div className="space-y-4">
+          <Slider label="Minimum support" value={sup} min={0.02} max={0.2} step={0.01} onChange={setSup} fmt={(v) => pct(v)} />
+          <Slider label="Minimum confidence" value={conf} min={0.4} max={0.9} step={0.05} onChange={setConf} fmt={(v) => pct(v)} />
+          <Slider label="Minimum lift" value={lift} min={1} max={2} step={0.05} onChange={setLift} fmt={(v) => v.toFixed(2)} />
+          <Slider label="Most traits in the 'if' part" value={len} min={1} max={4} step={1} onChange={setLen} />
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={only} onChange={(x) => setOnly(x.target.checked)} className="accent-[#4a1f3d]" /> Only rules that end in OFFER</label>
+          <Busy busy={busy} e={e} />
+        </div>
+      </Layout>
+      {r && (
+        <>
+          <div className="grid grid-cols-2 gap-5 sm:grid-cols-5">
+            <Big value={r.itemsets} label="frequent itemsets" />
+            <Big value={r.rules_total} label="rules pass the thresholds" />
+            <Big value={`${r.apriori_ms} ms`} label="Apriori" />
+            <Big value={`${r.fpgrowth_ms} ms`} label="FP-Growth" />
+            <Big value={r.identical ? 'Yes' : 'No'} label="same itemsets" />
+          </div>
+          <Panel title={`Top rules (base offer rate ${pct(r.base_rate)})`}>
+            <Table head={['If the student has', 'Then', 'People', 'Support', 'Confidence', 'Lift']}
+              rows={r.rules.map((x) => [x.if, x.then, x.people, pct(x.support, 1), pct(x.confidence), x.lift.toFixed(2)])} />
+            {!r.rules.length && <p className="mt-2 text-sm text-muted">No rules at these thresholds. Lower the support or confidence.</p>}
+          </Panel>
+          <Panel title="How common each item is">
+            <HBars data={r.items} x="support" y="item" height={420} color={C.s2} />
+          </Panel>
+        </>
+      )}
+    </div>
+  )
+}
+
+function Fair() {
+  const [a, setA] = useState('hh_income')
+  const [r, load, busy, e] = useLoad((x) => demo.fairness(x), [])
+  useEffect(() => { load(a) }, [a, load])
+  return (
+    <Layout
+      points={[
+        'Privacy: income and family education are sensitive, so the survey is anonymous: no names, emails or student IDs.',
+        'Bias check: we look at recall per group, i.e. how many students who really got an offer the model finds.',
+        'Recall is similar for women and men, but much lower for the lowest income band. The model could be unfair to poorer students.',
+        'So the model must only be an early-warning aid, never used to decide who gets opportunities.',
+        'Most rows are simulated, so the results carry the simulation\'s assumptions.',
+      ]}
+      say="Choose a group and the final model is checked on the test set for that group. Look at income: for students below 50,000 rupees the model finds only half of those who got offers. That is why we say clearly it should never be used to allocate opportunities.">
+      <div className="flex flex-wrap gap-2">
+        {[['hh_income', 'Household income'], ['gender', 'Gender'], ['uni_type', 'University type'], ['first_gen', 'First in family'], ['city', 'City size'], ['province', 'Province']].map(([k, l]) => (
+          <button key={k} onClick={() => setA(k)} className={`border px-3 py-1.5 text-sm ${a === k ? 'border-plum bg-plum text-white' : 'border-ink'}`}>{l}</button>
+        ))}
+        <Busy busy={busy} e={e} />
+      </div>
+      {r && (
+        <div className="mt-6">
+          <HBars data={r.rows.map((x) => ({ group: `${x.group} (${x.n})`, rate: x.recall }))} fmt={(v) => pct(v)} />
+          <p className="-mt-1 mb-4 text-xs text-muted">Bar = recall for each group on the test set.</p>
+          <Table head={['Group', 'Test students', 'Actual offer rate', 'Predicted offer rate', 'Recall']}
+            rows={r.rows.map((x) => [x.group, x.n, pct(x.actual), pct(x.predicted), pct(x.recall)])} />
+        </div>
+      )}
+    </Layout>
+  )
+}
+
+function Recs() {
+  const recs = [
+    ['Push internships and grades together', 'Rule CGPA ≥ 3.3 + internships ≥ 2 → offer: 80% confidence, lift 1.82. CGPA (OR 2.0) and internships (OR 1.8) both stay significant together.', 'Universities'],
+    ['Build alumni referral programmes, especially outside top-10 universities', 'Referral sources OR 1.7; alumni referral + top-10 → offer lift 1.82.', 'Universities'],
+    ['Give lower-income students experience and English training', 'More-experience lower-income cluster: 45% offer rate vs 79% for its higher-income peer; English 3.1 vs 4.1.', 'NGOs and policy'],
+    ['Extra placement help for social and natural sciences', 'Adjusted OR 0.26–0.35 vs business, with no CGPA difference across fields.', 'Universities'],
+    ['Use the model only as an early warning', 'ROC-AUC 0.86 but recall 50% for the lowest income band.', 'Everyone'],
+    ['Collect more real responses before acting', 'On real people the model was no better than guessing (10 of 19).', 'Us, next step'],
+  ]
+  return (
+    <div>
+      <p className="max-w-2xl text-muted">Every recommendation points to a result from an earlier slide.</p>
+      <div className="mt-6 divide-y divide-rule border-y border-ink">
+        {recs.map(([t, ev, who], k) => (
+          <div key={t} className="grid gap-2 py-5 md:grid-cols-12">
+            <div className="text-2xl font-bold tabular-nums text-plum md:col-span-1">{k + 1}</div>
+            <div className="md:col-span-5"><div className="font-bold text-ink">{t}</div><div className="mt-1 text-xs font-semibold text-muted">For: {who}</div></div>
+            <div className="text-sm text-ink/85 md:col-span-6">Evidence: {ev}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function End() {
+  return (
+    <div className="grid gap-10 lg:grid-cols-2">
+      <div>
+        <p className="font-serif text-xl leading-relaxed text-ink">The same models run the public website. A student can enter their profile and see their estimated chance and what would raise it most.</p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <a href="#/predict?for=student" className="bg-plum px-4 py-2.5 text-sm font-semibold text-white">Open the student predictor</a>
+          <a href="#/explore" className="border border-ink px-4 py-2.5 text-sm font-semibold text-ink">Explore the data</a>
+        </div>
+      </div>
+      <Panel title="Links">
+        <Table head={['', '']} rows={[
+          ['Live website', <a key="w" className="text-plum underline" href="https://datamining-brown.vercel.app">datamining-brown.vercel.app</a>],
+          ['Code, notebook and data', <a key="g" className="text-plum underline" href="https://github.com/Saadia-Asghar/DATAMINING">github.com/Saadia-Asghar/DATAMINING</a>],
+          ['Team', 'Saadia Asghar 2024550 · Zakarya Ahmad 2024678 · Ali Abbas Rehmani 2024083'],
+        ]} />
+        <p className="mt-6 text-lg font-bold text-ink">Thank you. Questions?</p>
+      </Panel>
+    </div>
+  )
+}

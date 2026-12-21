@@ -9,6 +9,7 @@ import Explore from './pages/Explore'
 import Models from './pages/Models'
 import Universities from './pages/Universities'
 import Policy from './pages/Policy'
+import Demo from './pages/Demo'
 
 const ROUTES = [
   { path: '/', label: 'Findings' },
@@ -17,6 +18,7 @@ const ROUTES = [
   { path: '/policy', label: 'For NGOs and policy' },
   { path: '/explore', label: 'Explore the data' },
   { path: '/models', label: 'Method' },
+  { path: '/demo', label: 'Presentation' },
 ]
 
 const readHash = () => (window.location.hash.replace(/^#/, '') || '/').split('?')[0]
@@ -55,6 +57,7 @@ export default function App() {
   else if (route === '/results') page = result ? <Results meta={meta} answers={answers} result={result} go={go} /> : <Predict meta={meta} initial={answers} onResult={onResult} />
   else if (route === '/explore') page = <Explore meta={meta} />
   else if (route === '/models') page = <Models meta={meta} />
+  else if (route === '/demo') page = <Demo />
   else if (route === '/universities') page = <Universities go={go} />
   else if (route === '/policy') page = <Policy go={go} />
   else page = <Landing meta={meta} go={go} />

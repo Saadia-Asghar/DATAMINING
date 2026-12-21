@@ -83,6 +83,8 @@ SENSITIVE = {"gender", "province", "city", "hh_income_ord", "parent_edu_ord", "f
 
 app = FastAPI(title="What Decides Career Success? API")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+from demo import router as demo_router  # noqa: E402
+app.include_router(demo_router)
 
 
 def validate(a):

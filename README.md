@@ -124,11 +124,10 @@ The work was divided equally. Each member owned one coding part of the notebook 
 
 ```
 DATAMINING/
-├── report/        Project report (PDF)
 ├── notebook/      Career_Success_Analysis.ipynb, the full analysis
 ├── data/          Survey dataset, 1,512 rows (Data source column marks real and simulated rows)
 ├── models/        Saved models, evaluation results (metrics.json) and the cleaned data used by the app
-├── ml/            pipeline.py (cleaning and encoding shared with the app), export_models.py (rebuilds models)
+├── ml/            pipeline.py (cleaning and encoding shared with the app), export_models.py (rebuilds models), export_demo.py (data for the presentation's live demos)
 ├── backend/       server.py, the FastAPI prediction API; also serves the website locally
 ├── api/           index.py, the Vercel entry point for the same API
 ├── frontend/      React website (Vite, Tailwind CSS, Recharts); dist/ is the built site
@@ -179,6 +178,7 @@ The site is organised around who uses the data and for what.
 | **For NGOs and policy** | NGOs, scholarship programmes, policymakers | Which students fall behind (first-generation, family income, city size, experience), the programmes the data points to and who could run them, and how to reuse the survey |
 | **Explore the data** | Anyone | Interactive charts of the cleaned dataset with filters |
 | **Method** | Teachers, examiners and researchers | The pipeline, every model against its baseline, groups, rules and checks, shown visually with all the numbers one click away |
+| **Presentation** | Our viva and demo | 13 slides, one per step (data collection, preprocessing, EDA, prediction, clustering, rules, fairness, recommendations), each with the presenter's name, key points, notes on what to say and a live demo: models are trained, clustered and mined on the survey data when you click. Arrow keys move between slides. Link: https://datamining-brown.vercel.app/#/demo |
 
 The app loads the saved models and never retrains them. Answers are used only to make the prediction and are not stored.
 
