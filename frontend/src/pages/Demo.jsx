@@ -31,6 +31,7 @@ const SLIDES = [
   { id: 'recs', who: 'ALL', title: 'What we recommend', part: '9 · Recommendations' },
   { id: 'end', who: 'ALL', title: 'Try it yourself', part: 'End' },
 ]
+const VAR = { cgpa: 'CGPA', tech_skill: 'Technical skill', standing: 'University standing', internships: 'Internships', n_ref_sources: 'Referral sources', certs_ord: 'Certifications', projects_ord: 'Projects', english: 'English', hh_income_ord: 'Household income', parent_edu_ord: 'Parent education', field: 'Field of study', first_gen: 'First in family', career_services: 'Career services', pre_uni: 'Pre-university route', city: 'City size', paid_work: 'Paid work', province: 'Province', gender: 'Gender', uni_type: 'University type', 'cgpa ~ field': 'CGPA across fields' }
 const CL = ['#4a1f3d', '#b7791f', '#2f6f73', '#a23b2a', '#5b6b2a', '#7a5c9e', '#3d5a80', '#8c6d46']
 
 export default function Demo() {
@@ -73,8 +74,7 @@ export default function Demo() {
       </div>
 
       <section className="mx-auto w-full max-w-7xl flex-1 px-5 pb-16 pt-10 sm:px-8">
-        <div className="text-sm font-semibold text-plum">{s.part}</div>
-        <h1 className="mt-1 text-3xl font-extrabold tracking-[-0.025em] text-ink sm:text-4xl">{s.title}</h1>
+        <h1 className=" text-3xl font-extrabold tracking-[-0.025em] text-ink sm:text-4xl">{s.title}</h1>
         <div className="mt-8">
           {err ? <p className="text-brick">The demo server did not answer: {err}</p>
             : !st ? <div className="flex items-center gap-3 text-muted"><Spinner /> Loading the data…</div>
@@ -83,9 +83,9 @@ export default function Demo() {
       </section>
       <div className="border-t border-rule">
         <div className="mx-auto flex max-w-7xl justify-between px-5 py-4 text-sm sm:px-8">
-          <button onClick={() => go(i - 1)} disabled={i === 0} className="font-semibold text-ink disabled:opacity-30">← {i > 0 ? SLIDES[i - 1].title : ''}</button>
+          <button onClick={() => go(i - 1)} disabled={i === 0} className="font-semibold text-ink disabled:opacity-30">{i > 0 ? `Previous: ${SLIDES[i - 1].title}` : ''}</button>
           <span className="hidden text-muted sm:block">Use the arrow keys to move between slides</span>
-          <button onClick={() => go(i + 1)} disabled={i === SLIDES.length - 1} className="font-semibold text-plum disabled:opacity-30">{i < SLIDES.length - 1 ? SLIDES[i + 1].title : ''} →</button>
+          <button onClick={() => go(i + 1)} disabled={i === SLIDES.length - 1} className="font-semibold text-plum disabled:opacity-30">{i < SLIDES.length - 1 ? `Next: ${SLIDES[i + 1].title}` : ''}</button>
         </div>
       </div>
     </div>
@@ -104,15 +104,18 @@ function Layout({ points, children, wide }) {
   return (
     <div className={`grid gap-10 ${wide ? '' : 'lg:grid-cols-12'}`}>
       <div className={wide ? '' : 'lg:col-span-4'}>
-        <ul className="space-y-3">
+        <div className="space-y-3">
           {points.map((p, k) => (
-            <li key={k} className="border-l-2 border-plum pl-3 text-[0.98rem] leading-relaxed text-ink">{p}</li>
+            <p key={k} className={k === 0 ? 'text-lg leading-relaxed text-ink' : 'text-[0.98rem] leading-relaxed text-ink/85'}>{p}</p>
           ))}
-        </ul>
+        </div>
       </div>
       <div className={wide ? '' : 'lg:col-span-8'}>{children}</div>
     </div>
   )
+}
+function Takeaway({ children }) {
+  return <p className="mt-4 border-t border-rule pt-3 text-[1.02rem] leading-relaxed text-ink"><span className="font-bold">What this shows: </span>{children}</p>
 }
 function Panel({ title, children, note }) {
   return (
@@ -184,7 +187,7 @@ function Title({ st }) {
         <p className="max-w-2xl font-serif text-xl leading-relaxed text-ink">
           Which factors go with a Pakistani student getting a first job offer, and can students from lower-income families catch up through skills and experience?
         </p>
-        <p className="mt-6 text-muted">DS341 Data Mining, Fall 2026 · GIK Institute · Group 12</p>
+        <p className="mt-6 text-muted">DS341 Data Mining, Fall 2026. GIK Institute, Group 12</p>
         <div className="mt-8 grid max-w-xl grid-cols-3 gap-6">
           <Big value={st.collection.real_total} label="real survey responses" />
           <Big value={st.rows.toLocaleString()} label="rows analysed" />
@@ -328,7 +331,7 @@ function Clean({ st }) {
               <Table head={['Question', 'Answer']} rows={r.raw.map((x) => [x.question, x.answer ?? <span className="text-faint">blank</span>])} />
             </Panel>
             <Panel title="2. Engineered numbers">
-              <Table head={['Feature', 'Value']} rows={r.engineered.map((x) => [x.meaning, x.value ?? <span className="text-brick">missing → median</span>])} />
+              <Table head={['Feature', 'Value']} rows={r.engineered.map((x) => [x.meaning, x.value ?? <span className="text-brick">missing, filled with median</span>])} />
               <p className="mt-2 text-xs text-muted">Target: got an offer = <b>{r.target ? 'Yes (1)' : 'No (0)'}</b></p>
             </Panel>
             <Panel title={`3. What the model sees (${r.n_columns} columns)`} note="Scaled numbers, missing flags, and only the one-hot columns that are 1 for this person.">
@@ -378,6 +381,11 @@ function Eda({ st }) {
         {r && (
           <div className="mt-4">
             <HBars data={r.groups.map((g) => ({ ...g, group: `${g.group} (${g.n})` }))} overall={r.overall} />
+            {(() => {
+              const g = r.groups.filter((x) => x.n >= 20 && x.group !== 'Missing')
+              const hi = g.reduce((a, b) => (b.rate > a.rate ? b : a), g[0]); const lo = g.reduce((a, b) => (b.rate < a.rate ? b : a), g[0])
+              return hi && lo && <Takeaway>{pct(hi.rate)} of students in "{hi.group}" got an offer, compared with {pct(lo.rate)} in "{lo.group}". The dashed line is the average for everyone ({pct(r.overall)}).</Takeaway>
+            })()}
             {r.test && (
               <p className="mt-2 text-sm text-ink">
                 {r.test.test} test: {r.test.effect} = <b>{r.test.size}</b>, Holm p = {r.test.p_holm}. {r.test.significant ? 'A real difference.' : 'Not significant: could be chance.'}
@@ -389,7 +397,7 @@ function Eda({ st }) {
       <div className="grid gap-10 lg:grid-cols-2">
         <Panel title="All tests, strongest first" note="Effect size: rank-biserial r for numbers, Cramér's V for categories.">
           <div className="max-h-96 overflow-y-auto">
-            <Table head={['Test', 'Factor', 'Effect size', 'Significant']} rows={st.tests.map((t) => [t.test, t.variable, t.size, t.significant ? 'Yes' : 'No'])}
+            <Table head={['Factor', 'Test', 'Effect size', 'Real difference?']} rows={st.tests.map((t) => [VAR[t.variable] || t.variable, t.test, t.size, t.significant ? 'Yes' : 'No'])}
               highlight={(k) => st.tests[k].significant} />
           </div>
         </Panel>
@@ -438,6 +446,15 @@ function Setup({ st }) {
           </div>
         ))}
       </div>
+      <Panel title="The 28 inputs every model uses" note="Laptop and the attention check were dropped: after cleaning everyone gave the same answer. Outcome questions are never inputs, so the model cannot cheat.">
+        <Table head={['Group', 'Inputs']} rows={[
+          ['Studies', 'Career stage, field, degree, CGPA (+ missing flag), university type, university standing, pre-university route, months since graduation, age'],
+          ['Experience', 'Internships, projects, certifications, paid work, technical skill, English'],
+          ['Background', 'Gender, household income (+ missing flag), parent education (+ missing flag), first in family, older sibling at university, where they lived, province, city size'],
+          ['Network', 'Family, friend and alumni referrals, number of referral sources, career services'],
+          ['Targets, never inputs', 'Job offers, interview calls, job status, months to first job, salary, how they found the job'],
+        ]} />
+      </Panel>
       <Panel title="Metrics in one line each">
         <Table head={['Metric', 'Meaning']} rows={[
           ['Accuracy', 'Share of all predictions that are right'],
@@ -512,7 +529,7 @@ function Lab() {
           <button onClick={() => { setPar(defaults(model)); setTestSize(0.2); setThreshold(0.5) }} className="inline-flex items-center gap-1 text-sm text-muted"><RotateCcw className="h-3.5 w-3.5" /> Tuned settings</button>
         </div>
         <Busy busy={busy} e={e} />
-        <p className="border-l-2 border-ochre pl-3 text-sm text-ink/85">Every change retrains the model on the survey data within a few seconds. Try a very deep decision tree (overfitting), or a lower threshold (more recall, less precision).</p>
+        <p className="text-sm text-ink/85">Every change retrains the model on the survey data within a few seconds. Try a very deep decision tree (overfitting), or a lower threshold (more recall, less precision).</p>
       </div>
       <div className="lg:col-span-8">
         {r && (
@@ -523,6 +540,10 @@ function Lab() {
               <Big value={r.cv_roc_auc ?? '–'} label="5-fold CV ROC-AUC (train)" />
               <Big value={`${r.train_ms} ms`} label={`trained on ${r.train_size}, tested on ${r.test_size}`} />
             </div>
+            <Takeaway>
+              Take one student who got an offer and one who did not: {r.model} gives the first a higher chance {pct(r.test.roc_auc)} of the time (guessing gives 50%).
+              Of the students who really got an offer, it finds {pct(r.test.recall)}; when it says "offer", it is right {pct(r.test.precision)} of the time.
+            </Takeaway>
             <div className="grid gap-8 md:grid-cols-2">
               <Panel title="Model vs baseline on the test set">
                 <ResponsiveContainer width="100%" height={230}>
@@ -536,7 +557,7 @@ function Lab() {
                   </BarChart>
                 </ResponsiveContainer>
               </Panel>
-              <Panel title="ROC curve">
+              <Panel title="ROC curve" note="Each point is one possible cut-off. The closer the line runs to the top-left corner, the better; the dashed line is guessing.">
                 <ResponsiveContainer width="100%" height={230}>
                   <LineChart data={r.roc} margin={{ right: 10 }}>
                     <CartesianGrid stroke={C.grid} />
@@ -597,7 +618,7 @@ function Explain({ x, model, next }) {
             <div className="grid gap-6 sm:grid-cols-2">
               {x.features.map((f) => (
                 <div key={f.feature}>
-                  <div className="text-sm font-semibold text-ink">{f.feature} <span className="font-normal text-muted">· average {f.mean_no} without vs {f.mean_yes} with an offer</span></div>
+                  <div className="text-sm font-semibold text-ink">{f.feature} <span className="font-normal text-muted">(average {f.mean_no} without an offer, {f.mean_yes} with one)</span></div>
                   <ResponsiveContainer width="100%" height={150}>
                     <LineChart data={f.curve}><XAxis dataKey="x" type="number" domain={['dataMin', 'dataMax']} {...axisProps} tickFormatter={(v) => v.toFixed(1)} /><YAxis hide />
                       <Line dataKey="no" name="No offer" stroke={C.s2} dot={false} strokeWidth={2} isAnimationActive={false} />
@@ -677,7 +698,7 @@ function TreeNode({ n }) {
   const box = (
     <div className="w-[8.6rem] border border-ink px-1.5 py-1.5 text-center text-xs" style={{ background: shade, color: n.rate > 0.55 ? '#fff' : '#1a1918' }}>
       {n.rule && <div className="font-semibold">{n.rule}</div>}
-      <div>{n.samples} students · {pct(n.rate)} offer</div>
+      <div>{n.samples} students, {pct(n.rate)} got an offer</div>
       {n.leaf && n.more && <div className="opacity-75">deeper levels hidden</div>}
     </div>
   )
@@ -745,6 +766,10 @@ function Compare() {
             </ResponsiveContainer>
             <Table head={['Model', 'Accuracy', 'Precision', 'Recall', 'F1', 'ROC-AUC']} rows={r.rows.map((x) => [x.model, x.accuracy, x.precision, x.recall, x.f1, x.roc_auc])}
               highlight={(k) => r.rows[k].model === 'Logistic Regression'} />
+            {(() => {
+              const m = r.rows.filter((x) => !x.model.startsWith('Baseline')); const best = m.reduce((a, b) => (b.roc_auc > a.roc_auc ? b : a)); const rec = m.reduce((a, b) => (b.recall > a.recall ? b : a))
+              return <Takeaway>{best.model} ranks students best (ROC-AUC {best.roc_auc}). {rec.model} finds the most students who got offers (recall {pct(rec.recall)}). Every model beats the baseline, which never predicts an offer.</Takeaway>
+            })()}
           </div>
         )}
       </Layout>
@@ -822,6 +847,10 @@ function Cluster() {
           </div>
           <div className="lg:col-span-7">
             <Panel title="What each cluster looks like" note="Averages. Income is 0 (below 50k) to 3 (above 300k).">
+              {(() => {
+                const ps = [...r.profiles].sort((a, b) => b.offer_rate - a.offer_rate)
+                return <p className="mb-3 text-[1.02rem] leading-relaxed text-ink"><span className="font-bold">What this shows: </span>with k = {r.k}, the group "{ps[0].name}" got offers {pct(ps[0].offer_rate)} of the time and "{ps[ps.length - 1].name}" only {pct(ps[ps.length - 1].offer_rate)}. Groups were made without looking at offers, so this difference is a finding, not an input.</p>
+              })()}
               <Table head={['', 'Cluster', 'Size', 'Offer rate', 'CGPA', 'Internships', 'English', 'Income', 'First-gen']}
                 rows={[...r.profiles].sort((a, b) => b.offer_rate - a.offer_rate).map((p) => [
                   <span key="c" className="inline-block h-3 w-3" style={{ background: CL[p.cluster] }} />, p.name, p.size, pct(p.offer_rate), p.cgpa, p.internships, p.english, p.income, pct(p.first_gen)])} />
@@ -869,6 +898,7 @@ function Rules() {
             <Big value={`${r.fpgrowth_ms} ms`} label="FP-Growth" />
             <Big value={r.identical ? 'Yes' : 'No'} label="same itemsets" />
           </div>
+          {r.rules[0] && <Takeaway>Students with {r.rules[0].if.replaceAll(' + ', ', ')} ({r.rules[0].people} people) got an offer {pct(r.rules[0].confidence)} of the time, {r.rules[0].lift.toFixed(2)} times the average of {pct(r.base_rate)}.</Takeaway>}
           <Panel title={`Top rules (base offer rate ${pct(r.base_rate)})`}>
             <Table head={['If the student has', 'Then', 'People', 'Support', 'Confidence', 'Lift']}
               rows={r.rules.map((x) => [x.if, x.then, x.people, pct(x.support, 1), pct(x.confidence), x.lift.toFixed(2)])} />
@@ -905,7 +935,13 @@ function Fair() {
       {r && (
         <div className="mt-6">
           <HBars data={r.rows.map((x) => ({ group: `${x.group} (${x.n})`, rate: x.recall }))} fmt={(v) => pct(v)} />
-          <p className="-mt-1 mb-4 text-xs text-muted">Bar = recall for each group on the test set.</p>
+          <p className="-mt-1 text-xs text-muted">Bar = recall: of the students in this group who really got an offer, the share the model found.</p>
+          {(() => {
+            const g = r.rows.filter((x) => x.recall != null && x.n >= 15); if (g.length < 2) return null
+            const hi = g.reduce((a, b) => (b.recall > a.recall ? b : a)); const lo = g.reduce((a, b) => (b.recall < a.recall ? b : a))
+            return <Takeaway>The model finds {pct(hi.recall)} of successful students in "{hi.group}" but only {pct(lo.recall)} in "{lo.group}". {hi.recall - lo.recall > 0.15 ? 'That gap is large enough to treat the model with care for this group.' : 'The groups are treated fairly similarly.'}</Takeaway>
+          })()}
+          <div className="mb-4" />
           <Table head={['Group', 'Test students', 'Actual offer rate', 'Predicted offer rate', 'Recall']}
             rows={r.rows.map((x) => [x.group, x.n, pct(x.actual), pct(x.predicted), pct(x.recall)])} />
         </div>
@@ -916,8 +952,8 @@ function Fair() {
 
 function Recs() {
   const recs = [
-    ['Push internships and grades together', 'Rule CGPA ≥ 3.3 + internships ≥ 2 → offer: 80% confidence, lift 1.82. CGPA (OR 2.0) and internships (OR 1.8) both stay significant together.', 'Universities'],
-    ['Build alumni referral programmes, especially outside top-10 universities', 'Referral sources OR 1.7; alumni referral + top-10 → offer lift 1.82.', 'Universities'],
+    ['Push internships and grades together', 'Students with CGPA 3.3+ and 2+ internships got an offer 80% of the time (lift 1.82). CGPA (OR 2.0) and internships (OR 1.8) both stay significant together.', 'Universities'],
+    ['Build alumni referral programmes, especially outside top-10 universities', 'Referral sources OR 1.7; an alumni referral plus a top-10 university raises the chance 1.82 times.', 'Universities'],
     ['Give lower-income students experience and English training', 'More-experience lower-income cluster: 45% offer rate vs 79% for its higher-income peer; English 3.1 vs 4.1.', 'NGOs and policy'],
     ['Extra placement help for social and natural sciences', 'Adjusted OR 0.26–0.35 vs business, with no CGPA difference across fields.', 'Universities'],
     ['Use the model only as an early warning', 'ROC-AUC 0.86 but recall 50% for the lowest income band.', 'Everyone'],
@@ -953,7 +989,7 @@ function End() {
         <Table head={['', '']} rows={[
           ['Live website', <a key="w" className="text-plum underline" href="https://datamining-brown.vercel.app">datamining-brown.vercel.app</a>],
           ['Code, notebook and data', <a key="g" className="text-plum underline" href="https://github.com/Saadia-Asghar/DATAMINING">github.com/Saadia-Asghar/DATAMINING</a>],
-          ['Team', 'Saadia Asghar 2024550 · Zakarya Ahmad 2024678 · Ali Abbas Rehmani 2024083'],
+          ['Team', 'Saadia Asghar 2024550, Zakarya Ahmad 2024678, Ali Abbas Rehmani 2024083'],
         ]} />
         <p className="mt-6 text-lg font-bold text-ink">Thank you. Questions?</p>
       </Panel>
