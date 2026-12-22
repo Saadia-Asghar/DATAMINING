@@ -5,7 +5,7 @@ import {
   Tooltip, XAxis, YAxis, ZAxis,
 } from 'recharts'
 import { demo } from '../lib/demoApi'
-import { WHY, FEATURE_WHY, EXPECT, QA } from './demoWhy'
+import { WHY, FEATURE_WHY, EXPECT } from './demoWhy'
 import { StepMap, ProjectMap, IdeaMap, PipelineMap, FeatureMap, ChainMap } from './demoMaps'
 import { pct } from '../lib/format'
 import { Spinner } from '../components/ui'
@@ -34,7 +34,6 @@ const SLIDES = [
   { id: 'chain', who: 'ALL', title: 'From results to conclusions', part: '' },
   { id: 'conclude', who: 'ALL', title: 'What we can and cannot say', part: '' },
   { id: 'recs', who: 'ALL', title: 'What we recommend', part: '9 · Recommendations' },
-  { id: 'qa', who: 'ALL', title: 'Questions we expect', part: '' },
   { id: 'end', who: 'ALL', title: 'Try it yourself', part: 'End' },
 ]
 const VAR = { cgpa: 'CGPA', tech_skill: 'Technical skill', standing: 'University standing', internships: 'Internships', n_ref_sources: 'Referral sources', certs_ord: 'Certifications', projects_ord: 'Projects', english: 'English', hh_income_ord: 'Household income', parent_edu_ord: 'Parent education', field: 'Field of study', first_gen: 'First in family', career_services: 'Career services', pre_uni: 'Pre-university route', city: 'City size', paid_work: 'Paid work', province: 'Province', gender: 'Gender', uni_type: 'University type', 'cgpa ~ field': 'CGPA across fields' }
@@ -45,7 +44,14 @@ export default function Demo() {
   const [i, setI] = useState(start)
   const [st, setSt] = useState(null)
   const [err, setErr] = useState(null)
-  useEffect(() => { demo.static().then(setSt).catch((e) => setErr(e.message)) }, [])
+  useEffect(() => {
+    demo.static().then((v) => {
+      setSt(v)
+      // Warm the live demos in the background so each slide answers quickly during the talk.
+      const quiet = () => {}
+      demo.cluster(4).catch(quiet); demo.realcheck().catch(quiet); demo.rules({ max_len: 2 }).catch(quiet)
+    }).catch((e) => setErr(e.message))
+  }, [])
   const go = useCallback((n) => {
     const k = Math.min(SLIDES.length - 1, Math.max(0, n))
     setI(k); window.history.replaceState(null, '', `#/demo?s=${SLIDES[k].id}`); window.scrollTo(0, 0)
@@ -101,7 +107,7 @@ export default function Demo() {
 
 function Slide({ id, st }) {
   const map = { title: Title, idea: Idea, collect: Collect, clean: Clean, eda: Eda, setup: Setup, lab: Lab, compare: Compare,
-    cluster: Cluster, rules: Rules, fair: Fair, recs: Recs, end: End, expect: Expect, qa: Qa, chain: Chain, conclude: Conclude }
+    cluster: Cluster, rules: Rules, fair: Fair, recs: Recs, end: End, expect: Expect, chain: Chain, conclude: Conclude }
   const S = map[id]
   return <><S st={st} />{WHY[id] && <Why rows={WHY[id]} />}</>
 }
@@ -112,8 +118,13 @@ function Layout({ points, children, wide }) {
     <div className={`grid gap-10 ${wide ? '' : 'lg:grid-cols-12'}`}>
       <div className={wide ? '' : 'lg:col-span-4'}>
         <div className="space-y-3">
-          {points.map((p, k) => (
-            <p key={k} className={k === 0 ? 'text-lg leading-relaxed text-ink' : 'text-[0.98rem] leading-relaxed text-ink/85'}>{p}</p>
+          {points.filter(Boolean).map((p, k) => Array.isArray(p) ? (
+            <div key={k} className="border-b border-rule pb-3 last:border-0">
+              <div className="text-[1.05rem] font-bold leading-snug text-ink">{p[0]}</div>
+              <div className="mt-0.5 text-[0.95rem] leading-relaxed text-ink/80">{p[1]}</div>
+            </div>
+          ) : (
+            <p key={k} className="text-[0.98rem] leading-relaxed text-ink/85">{p}</p>
           ))}
         </div>
       </div>
@@ -123,8 +134,8 @@ function Layout({ points, children, wide }) {
 }
 function Why({ rows }) {
   return (
-    <div className="mt-14 border-t-2 border-ink pt-4">
-      <h2 className="text-xl font-bold text-ink">Why we did it this way</h2>
+    <details className="mt-14 border-t-2 border-ink pt-4">
+      <summary className="cursor-pointer text-lg font-bold text-ink">Method choices and alternatives considered</summary>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead><tr className="border-b border-ink text-xs text-muted"><th className="w-[24%] py-2 pr-4 font-semibold">What we did</th><th className="w-[40%] py-2 pr-4 font-semibold">Why</th><th className="py-2 font-semibold">Why not the alternative</th></tr></thead>
@@ -133,7 +144,7 @@ function Why({ rows }) {
           ))}</tbody>
         </table>
       </div>
-    </div>
+    </details>
   )
 }
 function Expect() {
@@ -148,25 +159,6 @@ function Expect() {
             <div className="md:col-span-2"><span className={`inline-block whitespace-nowrap px-2 py-0.5 text-xs font-bold ${tone[v]}`}>{v === 'Yes' ? 'Confirmed' : v === 'Partly' ? 'Partly' : 'Not confirmed'}</span></div>
             <div className="text-ink/85 md:col-span-6">{f}</div>
           </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-function Qa() {
-  const [who, setWho] = useState('Saadia')
-  return (
-    <div>
-      <p className="max-w-3xl text-lg leading-relaxed text-ink">Questions an examiner is likely to ask each of us, with short answers. Click a question to show the answer.</p>
-      <div className="mt-5 flex gap-2">
-        {['Saadia', 'Zakarya', 'Ali'].map((w) => <button key={w} onClick={() => setWho(w)} className={`border px-3 py-1.5 text-sm ${who === w ? 'border-plum bg-plum text-white' : 'border-ink'}`}>{w}</button>)}
-      </div>
-      <div className="mt-6 divide-y divide-rule border-y border-ink">
-        {QA.filter((q) => q[0] === who).map(([, q, a]) => (
-          <details key={q} className="py-3">
-            <summary className="cursor-pointer text-[1.02rem] font-semibold text-ink">{q}</summary>
-            <p className="mt-2 max-w-3xl leading-relaxed text-ink/85">{a}</p>
-          </details>
         ))}
       </div>
     </div>
@@ -277,10 +269,10 @@ function Idea() {
   return (
     <Layout wide
       points={[
-        'Students hear conflicting advice: CGPA, a top university, internships, or knowing the right people.',
-        'Most placement studies use one university\'s records and only grades. They leave out family income, city and referrals.',
-        'We wanted evidence from Pakistani students themselves.',
-        'Main target: did the student get at least one job offer? Also: a job within 6 months, starting salary, months to first job.',
+        ['Mixed advice', 'CGPA, a top university, internships or contacts: which really matters?'],
+        ['Gap in existing studies', 'One university\'s records, grades only; no income, city or referrals.'],
+        ['Our approach', 'Collect evidence directly from Pakistani students.'],
+        ['Main target', 'Got at least one job offer (yes/no). Also: job in 6 months, salary, months to job.'],
       ]}>
       <Panel title="How the question breaks down, and the method for each part">
         <IdeaMap />
@@ -295,11 +287,11 @@ function Collect({ st }) {
   return (
     <Layout
       points={[
-        'No public dataset had Pakistani students with family background, referrals and job outcomes, so we made a Google Form.',
-        `${c.questions} questions in three parts: your studies, your background, your job outcomes. Every question maps to a factor in our proposal.`,
-        'The first question screens people. 1st–3rd year students and graduates of 5+ years choose "Other" and the form ends.',
-        'Attention-check question, required key questions, no names or emails.',
-        `${c.real_total} real responses between ${c.first_real} and ${c.last_real}. Too few for the 1,000-row rule, so we added simulated respondents and labelled every row.`,
+        ['Own survey', 'No public dataset had background, referrals and job outcomes together.'],
+        [`${c.questions} questions, 3 parts`, 'Studies, background, job outcomes; each maps to the proposal.'],
+        ['Screening question', '1st–3rd years and 5+ year graduates exit after Q1.'],
+        ['Quality and privacy', 'Attention check, key questions required, fully anonymous.'],
+        [`${c.real_total} real responses`, 'Augmented to 1,512 rows to meet the 1,000-row rule; every row labelled Real or Simulated.'],
       ]}>
       <div className="grid gap-8 md:grid-cols-2">
         <Panel title="Who answered (real responses)" note="'Other' respondents answered only the first page.">
@@ -356,11 +348,11 @@ function Clean({ st }) {
       </Panel>
       <Layout
         points={[
-          'Every cleaning rule is written down with its reason, and we count how many rows each one removed.',
-          `Missing values: CGPA was optional (${st.missing.cgpa} blank), income ${st.missing.hh_income_ord} "Prefer not to say". Filled with the median inside the model, plus a flag column so the model knows it was missing.`,
-          'Ordered answers (income bands, projects) become numbers 0, 1, 2…; other categories are one-hot encoded; numbers are scaled.',
-          'No leakage: all of this is fitted inside the training data only, and outcome questions are never inputs.',
-        ]}>
+        ['4 cleaning rules', '1,512 → 1,183 rows; each rule logged with its reason.'],
+        ['Missing values', `CGPA ${st.missing.cgpa} blank, income ${st.missing.hh_income_ord} "Prefer not to say": median + a missing flag.`],
+        ['Encoding', 'Ordered answers → 0, 1, 2, 3; categories → one-hot; numbers scaled. 28 inputs → 66 columns.'],
+        ['No leakage', 'Fitted on training data only; outcome questions never used as inputs.'],
+      ]}>
         <Panel title="Rows left after each step">
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={funnel} margin={{ left: 0, right: 10, top: 20 }}>
@@ -424,11 +416,11 @@ function Eda({ st }) {
     <div className="space-y-12">
       <Layout
         points={[
-          'Pick any factor: the chart is computed live from the 1,183 cleaned rows.',
-          'Biggest differences: university standing, CGPA, technical skill, internships and referrals.',
-          'Almost no difference: gender, province, university type.',
-          'Tests are Holm-corrected so testing many factors does not create false findings.',
-        ]}>
+        ['Strongest factors', 'CGPA, technical skill, university standing, internships, referrals.'],
+        ['No real difference', 'Gender, province, university type.'],
+        ['Tests', 'Chi-square for categories, Mann-Whitney for numbers, Holm-corrected.'],
+        ['Income', 'Matters alone, but not once experience is included (odds ratio 1.04).'],
+      ]}>
         <div className="flex flex-wrap items-center gap-3">
           <select value={f} onChange={(x) => setF(x.target.value)} className="border border-ink px-2 py-1.5 text-sm">
             {FACTORS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -493,11 +485,11 @@ function Setup({ st }) {
     </div>
     <Layout
       points={[
-        `Target: got at least one offer (yes/no), so this is classification. ${pct(st.offer_rate)} said yes, so classes are fairly balanced.`,
-        '80% training, 20% test, stratified so both keep the same share of yes. The test set is used once at the end.',
-        'Each model is tuned with 5-fold cross-validation on the training part only.',
-        'Every model is compared with a baseline that always guesses "no offer". Beating 56% accuracy is the minimum.',
-        'We report precision, recall, F1 and ROC-AUC, not only accuracy.',
+        ['Classification', `Target: got an offer, yes/no (${pct(st.offer_rate)} yes).`],
+        ['80/20 stratified split', '946 to train, 237 locked away to test once.'],
+        ['5-fold cross-validation', 'Used to tune each model on the training part only.'],
+        ['Baseline', 'Always guesses "no offer": 56% accuracy, ROC-AUC 0.50.'],
+        ['Main score: ROC-AUC', 'Plus precision, recall, F1 and the confusion matrix.'],
       ]}>
       <div className="grid gap-6 sm:grid-cols-2">
         {[
@@ -809,11 +801,11 @@ function Compare() {
     <div className="space-y-12">
       <Layout
         points={[
-          'All five models trained now with their tuned settings on the same split.',
-          'All beat the baseline clearly. Logistic Regression is best (ROC-AUC 0.86) and easiest to explain, so we chose it.',
-          'Naive Bayes has the highest recall: best if the goal is to catch every student who needs help.',
-          'Decision Tree is weakest but readable as if-then rules.',
-        ]}>
+        ['All beat the baseline', 'Retrained live on the same split.'],
+        ['Logistic Regression wins', 'ROC-AUC 0.86, best on cross-validation, easy to explain.'],
+        ['Naive Bayes', 'Highest recall: finds the most students who got offers.'],
+        ['Decision Tree', 'Weakest, but readable as if-then rules.'],
+      ]}>
         <div className="flex items-center gap-3"><button onClick={() => run()} className="inline-flex items-center gap-2 border border-ink px-3 py-1.5 text-sm font-semibold"><Play className="h-4 w-4" /> Train all again</button><Busy busy={busy} e={e} /></div>
         {r && (
           <div className="mt-4">
@@ -839,11 +831,11 @@ function Compare() {
       </Layout>
       <Layout
         points={[
-          'Honest check: train only on simulated rows, then predict the real people.',
-          rc ? `It got ${rc.correct} of ${rc.n} right (ROC-AUC ${rc.roc_auc}): no better than guessing.` : 'Loading…',
-          rc ? `Real people reported offers more often (${pct(rc.real_offer_rate)}) than simulated ones (${pct(rc.sim_offer_rate)}).` : '',
-          'So the patterns show the method works, but they need more real responses before anyone acts on them.',
-        ]}>
+        ['Check on real people', 'Trained on simulated rows only, then predicted the real respondents.'],
+        rc && [`${rc.correct} of ${rc.n} correct`, `ROC-AUC ${rc.roc_auc}: no better than guessing.`],
+        rc && ['Why', `Real respondents report more offers (${pct(rc.real_offer_rate)} vs ${pct(rc.sim_offer_rate)}).`],
+        ['Conclusion', 'The method works; the patterns need more real data.'],
+      ]}>
         <Busy busy={busyRc} e={eRc} />
         {rc && (
           <div className="max-h-96 overflow-y-auto">
@@ -865,11 +857,11 @@ function Cluster() {
     <div className="space-y-10">
       <Layout
         points={[
-          'K-Means on 9 background and experience features only, scaled. Outcomes are not used, so we can ask afterwards whether groups differ.',
-          'Choosing k: the elbow has no sharp bend, and silhouette is highest at k = 2. Gower clustering for mixed data agrees.',
-          'k = 4 is shown for interpretation: it separates experience from income.',
-          'Key finding: lower-income students with more experience reach about the same offer rate as higher-income students with less.',
-        ]}>
+        ['K-Means, 9 features', 'Background and experience only; job outcomes left out.'],
+        ['Best k = 2', 'Highest silhouette (0.18); Gower and K-Prototypes agree.'],
+        ['k = 4 for the story', 'Separates experience from income.'],
+        ['Key finding', 'Experienced lower-income students ≈ less experienced higher-income students (45% vs 42%).'],
+      ]}>
         <Slider label="Number of clusters (k)" value={k} min={2} max={8} step={1} onChange={setK} />
         <div className="mt-2"><Busy busy={busy} e={e} /></div>
         {r && (
@@ -938,12 +930,12 @@ function Rules() {
     <div className="space-y-10">
       <Layout
         points={[
-          'Our data is not a shopping basket, but each student has a set of traits. We turned 14 traits plus OFFER into items.',
-          'Support: how many students have the combination. Confidence: how often it ends in an offer. Lift: how many times more likely than the average student.',
-          'Support 5% (about 60 people) so no rule rests on a handful of rows; confidence 60%, well above the 44% base rate.',
-          'Apriori and FP-Growth always find the same itemsets. FP-Growth scales better when there are more items.',
-          'Short rules (2 traits) are easy to act on; longer rules reach 90% confidence but cover only 5–6% of students.',
-        ]}>
+        ['Students as baskets', '14 traits + OFFER as yes/no items.'],
+        ['Support, confidence, lift', 'How common, how often it ends in an offer, how much above average.'],
+        ['Thresholds', 'Support 5% (about 60 students), confidence 60%, lift 1.2.'],
+        ['Apriori = FP-Growth', 'Same itemsets; FP-Growth faster at scale.'],
+        ['Top rule', 'CGPA ≥ 3.3 + 2+ internships: 80% got offers, lift 1.82.'],
+      ]}>
         <div className="space-y-4">
           <Slider label="Minimum support" value={sup} min={0.02} max={0.2} step={0.01} onChange={setSup} fmt={(v) => pct(v)} />
           <Slider label="Minimum confidence" value={conf} min={0.4} max={0.9} step={0.05} onChange={setConf} fmt={(v) => pct(v)} />
@@ -984,11 +976,10 @@ function Fair() {
   return (
     <Layout
       points={[
-        'Privacy: income and family education are sensitive, so the survey is anonymous: no names, emails or student IDs.',
-        'Bias check: we look at recall per group, i.e. how many students who really got an offer the model finds.',
-        'Recall is similar for women and men, but much lower for the lowest income band. The model could be unfair to poorer students.',
-        'So the model must only be an early-warning aid, never used to decide who gets opportunities.',
-        'Most rows are simulated, so the results carry the simulation\'s assumptions.',
+        ['Privacy', 'Anonymous survey: no names, emails or student IDs.'],
+        ['Bias check', 'Recall per group: how many successful students the model finds.'],
+        ['Result', 'Similar for women and men; only 50% for the lowest income band.'],
+        ['Use', 'Early-warning aid only, never to allocate opportunities.'],
       ]}>
       <div className="flex flex-wrap gap-2">
         {[['hh_income', 'Household income'], ['gender', 'Gender'], ['uni_type', 'University type'], ['first_gen', 'First in family'], ['city', 'City size'], ['province', 'Province']].map(([k, l]) => (
