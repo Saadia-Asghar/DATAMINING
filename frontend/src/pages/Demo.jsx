@@ -164,6 +164,22 @@ function Expect() {
     </div>
   )
 }
+function Story({ steps, title = 'What we did, in order' }) {
+  return (
+    <div className="mb-10">
+      <div className="mb-2 text-sm font-semibold text-muted">{title}</div>
+      <ol className="grid gap-px border border-ink bg-ink" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+        {steps.map(([t, d], k) => (
+          <li key={t} className={`flex flex-col bg-paper px-3 py-3 ${k === steps.length - 1 ? 'bg-plum-soft' : ''}`}>
+            <span className="text-xs font-bold tabular-nums text-plum">{k + 1}</span>
+            <span className="mt-1 text-[0.98rem] font-bold leading-snug text-ink">{t}</span>
+            <span className="mt-1 text-sm leading-snug text-ink/80">{d}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
 function Takeaway({ children }) {
   return <p className="mt-4 border-t border-rule pt-3 text-[1.02rem] leading-relaxed text-ink"><span className="font-bold">What this shows: </span>{children}</p>
 }
@@ -267,6 +283,13 @@ function Title({ st }) {
 
 function Idea() {
   return (
+    <>
+    <Story title="The project in four lines" steps={[
+      ['The question', 'Which factors go with a Pakistani student getting a first job offer?'],
+      ['Why it matters', 'Students get mixed advice; universities and NGOs need evidence.'],
+      ['What we predict', 'Got at least one job offer: yes or no.'],
+      ['How', 'Survey, clean, explore, predict, group, find rules, recommend.'],
+    ]} />
     <Layout wide
       points={[
         ['Mixed advice', 'CGPA, a top university, internships or contacts: which really matters?'],
@@ -278,6 +301,7 @@ function Idea() {
         <IdeaMap />
       </Panel>
     </Layout>
+    </>
   )
 }
 
@@ -285,6 +309,14 @@ function Collect({ st }) {
   const c = st.collection
   const stages = Object.entries(c.real_by_stage).map(([k, v]) => ({ group: k.startsWith('Other') ? 'Other (screened out)' : k, n: v }))
   return (
+    <>
+    <Story steps={[
+      ['Designed the form', `${c.questions} questions in 3 parts, built from our proposal.`],
+      ['Shared it', 'With final-year students and recent graduates.'],
+      [`${c.real_total} people answered`, `${c.real_other} were 1st–3rd year ("Other", screened out); ${c.real_in_scope} in scope.`],
+      ['Added simulated rows', `${c.simulated_total.toLocaleString()} rows from a rule-based model, to pass the 1,000-row rule.`],
+      ['Labelled every row', `"Data source" = Real or Simulated. ${c.rows_total.toLocaleString()} rows in total.`],
+    ]} />
     <Layout
       points={[
         ['Own survey', 'No public dataset had background, referrals and job outcomes together.'],
@@ -323,7 +355,14 @@ function Collect({ st }) {
           ['3. Your outcomes', 'Interview calls, job offers, job status, months to first job, starting salary', 'Targets only, never inputs'],
         ]} />
       </Panel>
+      <Panel title="How the simulated rows relate to the real ones" note="Section 2.2 of the notebook compares them. Results for non-CS fields and public universities rest on simulated rows.">
+        <Table head={['', 'Real (19 after cleaning)', 'Simulated (1,164)']} rows={[
+          ['Computer Science', '74%', '40%'], ['Private university', '74%', '45%'], ['Top-10 university', '63%', '34%'],
+          ['Average CGPA', '3.04', '3.09'], ['Got an offer', '63%', '44%'],
+        ]} />
+      </Panel>
     </Layout>
+    </>
   )
 }
 function Bar2({ label, n, total, color }) {
@@ -343,6 +382,33 @@ function Clean({ st }) {
   const funnel = [{ step: 'In the file', left: st.cleaning.start }, ...st.cleaning.steps.map((s, k) => ({ step: `After: ${short[k]}`, left: s.left }))]
   return (
     <div className="space-y-10">
+      <Story steps={[
+        ['Removed out-of-scope', '326 "Other" rows.'],
+        ['Checked quality', '0 duplicates, 0 failed attention checks, 3 impossible rows removed.'],
+        ['Filled blanks', 'Median + a "was missing" column.'],
+        ['Created columns', 'Months since graduation, 4 referral columns, 4 ordered scores, the target.'],
+        ['Encoded and scaled', '28 inputs became 66 model columns.'],
+        ['Split', '80% train, 20% test; all fitted on train only.'],
+      ]} />
+      <div className="grid gap-8 md:grid-cols-2">
+        <Panel title="What was missing, and what we did">
+          <Table head={['Question', 'Blank', 'Filled with']} rows={[
+            ['CGPA (optional)', st.missing.cgpa, 'Median 3.10 + flag'],
+            ['Household income ("Prefer not to say")', st.missing.hh_income_ord, 'Median band + flag'],
+            ['Parent education', st.missing.parent_edu_ord, 'Median level + flag'],
+          ]} />
+        </Panel>
+        <Panel title="Columns we created">
+          <Table head={['New column', 'Made from', 'Meaning']} rows={[
+            ['months_since_grad', 'Graduation month and year', 'Time since graduating (negative = not yet)'],
+            ['ref_family, ref_friends, ref_alumni', 'Referral tick boxes', '1 if ticked, else 0'],
+            ['n_ref_sources', 'Referral tick boxes', 'How many sources (0–3)'],
+            ['projects_ord, certs_ord', 'Projects, certifications', 'Ordered score 0, 1, 2'],
+            ['hh_income_ord, parent_edu_ord', 'Income, parent education', 'Ordered score 0–3'],
+            ['got_offer (target)', 'Job offers', '1 if at least one offer'],
+          ]} />
+        </Panel>
+      </div>
       <Panel title="From the survey file to the model" note="The test set is separated before anything is fitted, so it never influences preprocessing or training.">
         <PipelineMap st={st} />
       </Panel>
@@ -414,6 +480,19 @@ function Eda({ st }) {
     .map((o) => ({ ...o, term: o.term.replace(/_/g, ' ').replace(/^(standing|uni type|field) /, '$1: ').replace(' ord', '').replace('n ref sources', 'referral sources') }))
   return (
     <div className="space-y-12">
+      <Story steps={[
+        ['Offer rate per group', 'Pick a factor; bars are computed live from 1,183 students.'],
+        ['Is the difference real?', 'Chi-square for categories, Mann-Whitney for numbers, Holm-corrected.'],
+        ['How big is it?', 'Effect size: CGPA 0.49 is the largest; gender 0.03 is none.'],
+        ['All factors together', 'Odds ratios: top-10 university 5.7×; income 1.04, not significant.'],
+      ]} />
+      <Panel title="Key numbers">
+        <Table head={['Factor', 'Lowest group', 'Highest group']} rows={[
+          ['CGPA', 'up to 2.5: 6%', 'above 3.4: 73%'], ['University standing', 'Mid-tier: 20%', 'Top 10: 67%'],
+          ['Internships', 'none: 27%', '4 or more: about 73%'], ['Referral sources', 'none: 30%', 'two: 67%'],
+          ['Household income', 'below 50k: 26%', 'above 150k: 53%'], ['Gender', 'Male: 43%', 'Female: 45% (no real difference)'],
+        ]} />
+      </Panel>
       <Layout
         points={[
         ['Strongest factors', 'CGPA, technical skill, university standing, internships, referrals.'],
